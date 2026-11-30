@@ -5,6 +5,7 @@ import { isNull, sql } from "drizzle-orm";
 import { db } from "@/db/client";
 import { boards, comics } from "@/db/schema";
 import * as authSchema from "@/db/auth-schema";
+import { parseExtraOrigins } from "@/lib/extra-origins";
 
 /**
  * better-auth instance: email/password, sessions in an HTTP-only cookie, backed
@@ -46,6 +47,11 @@ export const auth = betterAuth({
     },
   },
   secret: process.env.BETTER_AUTH_SECRET || "dev-only-insecure-secret-change-me",
+  // Origins besides BETTER_AUTH_URL that may sign in (e.g. the LAN address,
+  // to reach dev from another machine). Dev only, so a copied .env can't
+  // silently widen auth in production.
+  trustedOrigins:
+    process.env.NODE_ENV === "production" ? [] : parseExtraOrigins(process.env.EXTRA_ORIGINS),
   databaseHooks: {
     user: {
       create: {

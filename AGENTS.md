@@ -103,6 +103,8 @@ Then, in the browser, authenticate **before** loading the board.
   dev server on another port (e.g. bare `next dev` → 3000), or login fails with
   `Invalid origin: http://localhost:3000`. The throwaway instance above sets its
   own `BETTER_AUTH_URL` to whatever port it uses, so keep those two in sync too.
+  For reaching dev from another machine, `EXTRA_ORIGINS` adds trusted origins
+  (dev only) without touching `BETTER_AUTH_URL`.
 - **Stale-cookie 401 freeze.** Better Auth's session cookie is `httpOnly` and
   scoped to `localhost:<port>`. A leftover cookie from an earlier run on the
   same port (signed with a different `BETTER_AUTH_SECRET`) passes the middleware
