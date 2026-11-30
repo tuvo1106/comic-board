@@ -46,6 +46,12 @@ export const auth = betterAuth({
     },
   },
   secret: process.env.BETTER_AUTH_SECRET || "dev-only-insecure-secret-change-me",
+  // Origins besides BETTER_AUTH_URL that may sign in (e.g. the LAN address,
+  // to reach dev from another machine). next.config.ts reads the same var.
+  trustedOrigins: (process.env.EXTRA_ORIGINS ?? "")
+    .split(",")
+    .map((o) => o.trim())
+    .filter(Boolean),
   databaseHooks: {
     user: {
       create: {
