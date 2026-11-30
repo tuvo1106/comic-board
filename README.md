@@ -63,7 +63,9 @@ app refuses to boot without it).
 > **Port must match `BETTER_AUTH_URL`.** better-auth only accepts sign-in from
 > that origin (`.env`), so the dev server must run on the same port or login
 > fails with `Invalid origin`. Both default to **3939** — change one, change
-> the other.
+> the other. To sign in to the dev server from another machine, add its LAN
+> origin to `EXTRA_ORIGINS` (see `.env.example`) instead of changing
+> `BETTER_AUTH_URL`.
 
 Uploaded images and the SQLite database live under `./data` (gitignored).
 

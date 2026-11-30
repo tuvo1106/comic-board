@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { parseExtraOrigins } from "./src/lib/extra-origins";
 
 const nextConfig: NextConfig = {
   // better-sqlite3 and sharp are native; keep them external to the server bundle.
@@ -8,11 +9,7 @@ const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
   // Dev only: Next blocks /_next/* and HMR from non-localhost hosts, so the
   // page never hydrates there. Same list better-auth trusts (src/lib/auth.ts).
-  allowedDevOrigins: (process.env.EXTRA_ORIGINS ?? "")
-    .split(",")
-    .map((o) => o.trim())
-    .filter(Boolean)
-    .map((o) => new URL(o).hostname),
+  allowedDevOrigins: parseExtraOrigins(process.env.EXTRA_ORIGINS).map((o) => new URL(o).hostname),
 };
 
 export default nextConfig;
