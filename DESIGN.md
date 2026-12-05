@@ -73,6 +73,8 @@ Comic
   createdAt     INTEGER NOT NULL
   deletedAt     INTEGER               -- soft delete; swept ~24h later (undo window)
   originalImagePath TEXT              -- cover an accepted upscale replaced; null = never upscaled
+  notes         TEXT                  -- freeform personal annotation; null = none
+  wanted        INTEGER NOT NULL DEFAULT 0 -- boolean: on the wishlist, not owned
 
 Board            (id PK, userId FK→User, name, tabPosition REAL, createdAt)
 BoardComic       (boardId FK, comicId FK, position REAL, addedAt) PK(boardId,comicId)
@@ -100,8 +102,9 @@ Notes:
   FK). Unlike the multi-value catalogs it's a single FK, and it's **renameable in
   place**: renaming updates every comic at once and **merges** onto an existing
   publisher when the new name collides. Writes go through `upsertPublisher`.
-- **Notes** and the boolean **facsimile** field were removed; facsimile is now a
-  Tag, and free-text notes were dropped in favor of structured catalog metadata.
+- The boolean **facsimile** field was removed; facsimile is now a Tag.
+- **`wanted`** marks a wishlist entry rather than an owned copy. The board
+  shows both unless the Status facet narrows it; stats count owned comics only.
 - Deleting a board removes only its `BoardComic` rows; deleting a comic cascades
   out of every join table and deletes its image files.
 ### Cover file lifecycle
@@ -155,7 +158,7 @@ Next route handlers under `/api`; zod-validated, 400 with field errors on failur
 | `GET /api/comics?board=<id>` | List comics (joined authors/artists/characters/tags + board memberships), ordered by position. |
 | `GET /api/comics/:id` | Fetch a single comic (joined relations) — the detail view / deep link. |
 | `POST /api/comics` | Multipart upload: image + metadata JSON (+ optional `boardIds`). |
-| `PATCH /api/comics/:id` | Update metadata (series, issue, publisher, coverDate, authors, artists, characters, tags[, rating]). |
+| `PATCH /api/comics/:id` | Update metadata (series, issue, publisher, coverDate, authors, artists, characters, tags, rating, notes, wanted); every field optional. |
 | `PUT /api/comics/:id/cover` | Replace the cover image (a new upload, or a Metron pull); regenerates full/thumb/blur and repoints the comic, keeping metadata + board memberships. |
 | `DELETE /api/comics/:id` | Delete row + memberships + image files. |
 | `PATCH /api/comics/:id/position` | `{ position, boardId? }` — single-row reorder. A drag **swap** issues two of these (the two cards trade positions). |
@@ -465,7 +468,8 @@ scan through **Replace cover** beats any upscale.
   visible cards swap; hidden comics keep their positions). Core swap is the pure
   `swapReorder` (`src/lib/reorder.ts`).
 - **Detail modal** — route-backed intercepting modal with shared-element cover,
-  clickable facet chips (apply filter), boards membership, ←/→ nav, inline-confirm
+  an **Owned/Wanted** toggle beside the rating (saves on click), facet
+  chips (display-only; filtering lives in the facet bar), boards membership, ←/→ nav, inline-confirm
   delete, and **edit mode** (the metadata panel becomes the shared `MetadataForm`).
   Clicking any display field (series, issue #, publisher, cover date, author,
   cover artists, characters, tags) jumps straight into edit mode with that field
@@ -473,7 +477,7 @@ scan through **Replace cover** beats any upscale.
   (upload a file, or pull a Metron cover/variant via `ReplaceCoverDialog`) is
   always visible on the cover image, not gated behind edit mode.
 - **Filter + search + sort** — facet dropdowns (Publisher, Author, Cover Artist,
-  Character, Tag), a **date-range calendar**, debounced search; URL-backed
+  Character, Tag, Rating, Status — Owned/Wanted), a **date-range calendar**, debounced search; URL-backed
   (shareable). The **Publisher** facet is renameable inline (hover-pencil → commit,
   applies to all its comics). **Sort** is **directional** (`?sort=&dir=`): Manual /
   Cover date / Date added / Rating / Series, each asc/desc — default is **Cover date
@@ -486,9 +490,11 @@ scan through **Replace cover** beats any upscale.
   newest-series-year-first, and picking one prefills series/issue/cover
   date/publisher/creators and imports the cover (main + labeled variants). A
   **manual** tab falls back to the drag-drop zone with local preview. Either way,
-  a multi-file queue carries series/publisher/authors/artists/boards forward
-  across files, with board pre-selection.
-- **Stats** (`/stats`) — headline totals, publisher bars, a rating histogram, a
+  a multi-file queue carries series/publisher/authors/artists/wanted/boards
+  forward across files, with board pre-selection. A **Wanted** checkbox marks
+  the comic as a wishlist entry.
+- **Stats** (`/stats`) — over **owned** comics only (drill-through links carry
+  `status=owned` to match): headline totals, publisher bars, a rating histogram, a
   release-year timeline, a best-rated cover artists panel (mean rating, floored
   at `MIN_RATED_COVERS` rated covers so a single 5★ can't top it), and
   series/artist/author/character leaderboards. **No API route of its own:** the maths is pure

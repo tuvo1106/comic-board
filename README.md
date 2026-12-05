@@ -15,7 +15,7 @@ travels, which layer calls which, and the seams it's built to be cut along.
 
 Typeahead search suggests series, artists, and characters as you type, and
 every filter-bar facet (publisher, author, artist, character, tag, rating,
-date) narrows the grid live:
+owned/wanted status, date) narrows the grid live:
 
 ![Search autocomplete](./docs/assets/search-autocomplete.jpg)
 ![Cover artist facet filter](./docs/assets/facet-filter.jpg)
