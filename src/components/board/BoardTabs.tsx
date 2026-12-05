@@ -112,7 +112,7 @@ export function BoardTabs({ activeBoardId }: Props) {
             href="/"
             label="My Comics"
             active={!onStats && !activeBoardId}
-            // Owned only, like the board it opens (wanted is hidden by default).
+            // Owned-only: see ARCHITECTURE.md §5.
             count={comics?.filter((c) => !c.wanted).length}
           />
           <SortableContext

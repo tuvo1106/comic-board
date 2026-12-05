@@ -246,7 +246,6 @@ describe("status (owned / wanted)", () => {
     expect(filtersActive(f())).toBe(false);
     expect(countActive(f())).toBe(0);
     expect(activeChips(f())).toEqual([]);
-    // The default isn't written to the URL.
     expect(filtersToParams(f()).has("status")).toBe(false);
   });
 
@@ -267,9 +266,7 @@ describe("status (owned / wanted)", () => {
 
   it("picking a status from the default narrows to it rather than adding to Owned", () => {
     expect(toggleStatus(["owned"], "wanted")).toEqual(["wanted"]);
-    // Unticking the pre-checked default widens to everything.
     expect(toggleStatus(["owned"], "owned")).toEqual([]);
-    // Away from the default it's a plain toggle.
     expect(toggleStatus(["wanted"], "owned")).toEqual(["wanted", "owned"]);
     expect(toggleStatus(["wanted"], "wanted")).toEqual([]);
     expect(toggleStatus([], "wanted")).toEqual(["wanted"]);
@@ -301,7 +298,6 @@ describe("status (owned / wanted)", () => {
       { value: "owned", label: "Owned", count: 1 },
       { value: "wanted", label: "Wanted", count: 2 },
     ]);
-    // Only statuses actually present get an option.
     expect(computeFacets(comics, f({ publishers: ["DC"] })).status).toEqual([
       { value: "wanted", label: "Wanted", count: 1 },
     ]);

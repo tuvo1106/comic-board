@@ -24,8 +24,7 @@ export interface ComicExport {
   publisher: string | null;
   coverDate: string | null;
   rating: number | null;
-  // Optional so v1 backups written before these fields existed still import —
-  // absent means no notes / owned.
+  // Optional: v1 backups from before these fields existed must still import.
   notes?: string | null;
   wanted?: boolean;
   authors: string[];

@@ -699,7 +699,6 @@ function BoardsField({
   );
 }
 
-/** Owned/Wanted segmented control — saves on click, like the star rating. */
 function StatusToggle({
   wanted,
   onChange,

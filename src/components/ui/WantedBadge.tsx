@@ -1,5 +1,3 @@
-/** Marks a wishlist comic on a cover thumbnail. Always visible, unlike the
- *  hover label, so a board mixing owned and wanted reads at a glance. */
 export function WantedBadge({ className = "" }: { className?: string }) {
   return (
     <span

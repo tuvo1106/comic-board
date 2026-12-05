@@ -19,8 +19,7 @@ interface Props {
   /** When set, each option gets an inline rename (pencil) that renames the
    *  underlying entity everywhere it's used. */
   onRename?: (from: string, to: string) => void;
-  /** Badge count, when a pre-checked default shouldn't read as an active
-   *  filter (Status starts on Owned). Defaults to `selected.length`. */
+  /** Overrides `selected.length` when a pre-checked default isn't an active filter. */
   activeCount?: number;
 }
 

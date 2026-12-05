@@ -728,7 +728,7 @@ export function listBoards(userId: string): BoardDTO[] {
     .select({ boardId: boardComics.boardId, c: sql<number>`count(*)` })
     .from(boardComics)
     .innerJoin(boards, and(eq(boards.id, boardComics.boardId), eq(boards.userId, userId)))
-    // Owned only, to match the owned-by-default board the tab opens.
+    // Owned-only: see ARCHITECTURE.md §5.
     .innerJoin(comics, and(eq(comics.id, boardComics.comicId), eq(comics.wanted, false)))
     .groupBy(boardComics.boardId)
     .all();

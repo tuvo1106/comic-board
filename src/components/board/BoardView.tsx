@@ -117,9 +117,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
         {comics && comics.length === 0 && <EmptyBoard />}
         {comics && comics.length > 0 && filtered.length === 0 && (
           <NoMatches
-            // Matches hidden only by status (e.g. a search hitting a wanted
-            // comic under the owned-only default) — Clear alone would reset to
-            // that same default and still hide them, so offer them first.
+            // Clear resets to the owned-only default, which would still hide these.
             reveal={
               !statusIsAll(filters.status) &&
               applyFilters(comics, { ...filters, status: [] }).length > 0

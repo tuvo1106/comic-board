@@ -57,7 +57,6 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   const [coverFromProvider, setCoverFromProvider] = useState(false);
   const [selectedBoards, setSelectedBoards] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
-  // Wanted covers saved so far in this batch, for the completion toast.
   const [wantedSaved, setWantedSaved] = useState(0);
 
   const reset = useCallback(() => {
@@ -191,10 +190,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     setStep("details");
   };
 
-  // A wanted cover is hidden by the owned-only default view, so a plain
-  // "uploaded" toast would read as if it vanished — say where it went instead.
-  // Read from window rather than useSearchParams: this modal lives in the
-  // layout, and only the moment of completion matters.
+  // window, not useSearchParams: this modal is mounted in the layout.
   const announceUploaded = (total: number, wanted: number) => {
     const plain = total > 1 ? `Uploaded ${total} covers` : "Cover uploaded";
     const current = new URLSearchParams(window.location.search);

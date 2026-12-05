@@ -11,11 +11,7 @@ export interface Filters {
   tags: string[];
   /** Half-star buckets as strings ("0.5"…"5"), plus "unrated". See `ratingBucket`. */
   ratings: string[];
-  /**
-   * `STATUS_OWNED` / `STATUS_WANTED`. Defaults to owned-only (`DEFAULT_STATUS`),
-   * which is what an absent URL param means; empty or both = everything, written
-   * to the URL as `status=all` so it's distinguishable from the default.
-   */
+  /** Absent URL param = `DEFAULT_STATUS`; empty = all, serialized as `status=all`. */
   status: string[];
   dateFrom: string | null; // yyyy-mm-dd (inclusive)
   dateTo: string | null; // yyyy-mm-dd (inclusive)
@@ -26,7 +22,7 @@ export const STATUS_WANTED = "wanted";
 const STATUS_ALL = "all";
 export const DEFAULT_STATUS: readonly string[] = [STATUS_OWNED];
 
-/** The unfiltered view — not literally empty: wanted comics are hidden by default. */
+/** Not literally empty: status defaults to owned-only. */
 export const EMPTY_FILTERS: Filters = {
   q: "",
   series: [],
@@ -53,21 +49,15 @@ export function statusIsDefault(status: string[]): boolean {
   return status.length === DEFAULT_STATUS.length && DEFAULT_STATUS.every((s) => status.includes(s));
 }
 
-/** Empty or every status selected — no status narrowing at all. */
 export function statusIsAll(status: string[]): boolean {
   return status.length === 0 || [STATUS_OWNED, STATUS_WANTED].every((s) => status.includes(s));
 }
 
-/** Whether a view with this status selection would hide a wanted comic. */
 export function statusHidesWanted(status: string[]): boolean {
   return !statusIsAll(status) && !status.includes(STATUS_WANTED);
 }
 
-/**
- * The Status facet's toggle. Picking another status while still on the
- * owned-only default *replaces* the selection: a plain toggle would add it to
- * the pre-checked Owned and land on "all", so "Wanted" would show everything.
- */
+// Replaces the default rather than adding to it: Owned + Wanted would be "all".
 export function toggleStatus(current: string[], value: string): string[] {
   if (statusIsDefault(current) && !current.includes(value)) return [value];
   return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
@@ -102,7 +92,7 @@ export type ChipRemoval =
       value: string;
     }
   | { type: "date"; field: "dateFrom" | "dateTo" }
-  | { type: "status" }; // back to DEFAULT_STATUS, not to "nothing selected" (= all)
+  | { type: "status" };
 
 /** A single active-filter chip, carrying its facet so shared values read unambiguously. */
 export interface ActiveChip {
@@ -146,8 +136,7 @@ export function activeChips(f: Filters): ActiveChip[] {
       });
     }
   }
-  // One chip for the whole facet: removing it restores the owned-only default,
-  // where toggling a single value off would instead widen to "all".
+  // One chip that resets to the default; removing a single value could widen to "all".
   if (!statusIsDefault(f.status)) {
     chips.push({
       key: "status",
@@ -240,7 +229,6 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
     })
     .map(([value, count]) => ({ value, label: ratingLabel(value), count }));
 
-  // Fixed order (Owned, Wanted), not alphabetical; only statuses present.
   const statusCounts = new Map<string, number>();
   for (const c of scoped("status")) {
     const key = statusOf(c);
@@ -330,8 +318,6 @@ function statusFromParams(params: URLSearchParams): string[] {
   if (!params.has("status")) return [...DEFAULT_STATUS];
   const raw = params.getAll("status");
   if (raw.includes(STATUS_ALL)) return [];
-  // An unknown value (stale or hand-edited link) would match no comic at all;
-  // drop it, and fall back to the default if nothing recognizable is left.
   const valid = raw.filter((v) => v === STATUS_OWNED || v === STATUS_WANTED);
   return valid.length ? valid : [...DEFAULT_STATUS];
 }

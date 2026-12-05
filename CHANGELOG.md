@@ -38,6 +38,12 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 - **Fixed: backups dropped notes.** `notes` (added in 2f) was never written to
   the backup manifest or read back by `db:import`, so a `--replace` restore
   erased every note. Both directions now carry it.
+- **Comment policy: none by default** (ADR-0002, adopted from the author's
+  project template). AGENTS.md's inline-comment tier now defaults to no
+  comment, bans comments that justify a hack instead of fixing it, and sends
+  cross-file invariants to `ARCHITECTURE.md` §5 with one-line pointers — the
+  owned-only counts are the first. Applied to this PR's own comments; existing
+  code is brought into line as it's touched.
 
 ## 2026-09-19 — App icon, logo, and a red accent theme (PR #20)
 

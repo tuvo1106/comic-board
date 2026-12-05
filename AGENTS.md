@@ -148,9 +148,16 @@ and why individual files drifted to a 36%-comment density before the 2026-07-30
 cleanup — not from any single bad call, but from nobody having a rule to check
 against. Before adding a comment or a doc, ask which of these it actually is:
 
-1. **Inline comment, at the line it constrains.** Only for a *durable* fact
-   about the code as it stands: a non-obvious invariant, a workaround for a
-   specific constraint, something a future edit could silently break. Test it
+1. **Inline comment, at the line it constrains.** The default is **none** —
+   names, types and tests carry intent ([ADR-0002](docs/adr/0002-minimal-code-comments.md)).
+   Write one only for a *durable* fact about the code as it stands: a
+   non-obvious invariant, a workaround forced by something outside our code (a
+   library limit, a browser quirk), something a future edit could silently
+   break. Link the ADR, issue or `ARCHITECTURE.md` section behind it where one
+   exists; an invariant spanning files lives once in `ARCHITECTURE.md` §5, with
+   a one-line pointer at each site. Never write a comment that *justifies* a
+   hack in our own code — fix the root cause, or open an issue and link it.
+   Bring comments in the code you touch into line; no retroactive sweeps. Test it
    with "would removing this comment make someone reading the code get it
    wrong?" — if yes, keep it; if it just restates what the code already says,
    cut it. A comment should tell an editor what breaks if they change this, not

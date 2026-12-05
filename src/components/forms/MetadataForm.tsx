@@ -36,9 +36,8 @@ interface Props {
   /** Field to focus once the form mounts (set when the user clicked directly
    *  on a display-mode field rather than the global Edit button). */
   focusField?: keyof ComicFormValue | null;
-  /** Show the Wanted checkbox. Off in the detail view, whose Status toggle
-   *  saves `wanted` on its own — the form's copy would be a second, possibly
-   *  stale, writer of the same field. */
+  /** Off in the detail view: its Status toggle already saves `wanted`, and the
+   *  form's copy can be stale, so saving it would revert the toggle. */
   showWanted?: boolean;
 }
 

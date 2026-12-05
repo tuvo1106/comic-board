@@ -23,8 +23,7 @@ import { BarList, Histogram, Panel, StatCard, YearChart, type BarRow } from "./c
  */
 export function StatsView() {
   const { data: all, isLoading, isError, error } = useComics(null);
-  // Owned only: the wishlist isn't the collection, and every bar drills through
-  // to the board's owned-by-default view, so its count must match that subset.
+  // Owned-only: see ARCHITECTURE.md §5.
   const comics = useMemo(() => all?.filter((c) => !c.wanted), [all]);
 
   const stats = useMemo(() => computeStats(comics ?? []), [comics]);
@@ -217,7 +216,6 @@ function StatsSkeleton() {
   );
 }
 
-/** `wanted` > 0: the collection isn't empty, it's all wishlist — say so. */
 function EmptyStats({ wanted }: { wanted: number }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">
