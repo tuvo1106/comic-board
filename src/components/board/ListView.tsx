@@ -298,6 +298,14 @@ function Row({
           loading="lazy"
           style={{ backgroundImage: `url(${comic.blurDataUrl})`, backgroundSize: "cover" }}
         />
+        {comic.wanted && (
+          <span
+            title="Wanted"
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-black/75 text-center text-[8px] font-bold uppercase leading-3 text-white"
+          >
+            Want
+          </span>
+        )}
       </button>
 
       <EditText value={comic.series} placeholder="Series" onCommit={(v) => save({ series: v.trim() || comic.series })} />

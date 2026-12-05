@@ -259,6 +259,7 @@ export interface UploadArgs {
     coverDate?: string | null;
     rating?: number | null;
     notes?: string | null;
+    wanted?: boolean;
     authors: string[];
     artists: string[];
     characters: string[];
@@ -325,6 +326,7 @@ export interface UpdateComicArgs {
     coverDate?: string | null;
     rating?: number | null;
     notes?: string | null;
+    wanted?: boolean;
     authors?: string[];
     artists?: string[];
     characters?: string[];

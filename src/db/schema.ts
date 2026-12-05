@@ -56,6 +56,9 @@ export const comics = sqliteTable("comics", {
   // Freeform personal annotation ("read at con", "signed by X"); unstructured,
   // unlike rating/tags — no facet or stats involvement.
   notes: text("notes"),
+  // Wishlist entry rather than an owned copy. NOT NULL DEFAULT false so every
+  // pre-existing row reads as owned with no backfill.
+  wanted: integer("wanted", { mode: "boolean" }).notNull().default(false),
 }, (t) => [
   // `listComics` — the app's hottest read: user's comics in board order
   // (WHERE user_id = ? AND deleted_at IS NULL ORDER BY position). Ordering

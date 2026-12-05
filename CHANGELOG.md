@@ -4,6 +4,30 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-04 — Wanted comics: a wishlist alongside the collection
+
+- **A comic can be owned or wanted.** New `comics.wanted` column,
+  `NOT NULL DEFAULT false`, so every existing row reads as owned with no
+  backfill (migration `0008_wanted`). Set at upload with a "Wanted" checkbox
+  at the foot of the form (carried forward across a batch), and flipped later
+  with an Owned/Wanted toggle in the detail view that saves on click.
+- **The detail view's edit form deliberately has no Wanted checkbox.** Field
+  edits aren't optimistic, so toggling status and immediately clicking Edit
+  seeded the form from the pre-toggle comic; saving it would have silently
+  reverted the toggle. The toggle is the single writer there.
+- **The board shows owned comics by default.** A Status facet (Owned / Wanted)
+  joins the filter bar. An absent `status` URL param means owned-only;
+  "everything" is written as `status=all` so it stays distinguishable from the
+  default. Clear returns to owned-only, and the Status chip resets to the
+  default rather than widening to all. A board holding only wanted comics
+  offers "Show wanted" instead of a no-op "Clear filters".
+- **Stats count owned comics only** — the wishlist isn't the collection, and
+  every bar drills through to the owned-by-default board, so the counts have to
+  match.
+- Wanted covers carry a "Wanted" badge in the grid and a "Want" strip on the
+  list-view thumbnail. Backups export the flag; older v1 backups import as
+  owned.
+
 ## 2026-09-19 — App icon, logo, and a red accent theme (PR #20)
 
 - **A real app icon, replacing the "C" placeholder tile.** A longbox of

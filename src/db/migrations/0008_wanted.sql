@@ -1,0 +1,1 @@
+ALTER TABLE `comics` ADD `wanted` integer DEFAULT false NOT NULL;

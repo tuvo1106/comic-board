@@ -22,7 +22,10 @@ import { BarList, Histogram, Panel, StatCard, YearChart, type BarRow } from "./c
  * `filtersToParams`, so they can't drift from the URL contract it parses.
  */
 export function StatsView() {
-  const { data: comics, isLoading, isError, error } = useComics(null);
+  const { data: all, isLoading, isError, error } = useComics(null);
+  // Owned only: the wishlist isn't the collection, and every bar drills through
+  // to the board's owned-by-default view, so its count must match that subset.
+  const comics = useMemo(() => all?.filter((c) => !c.wanted), [all]);
 
   const stats = useMemo(() => computeStats(comics ?? []), [comics]);
 

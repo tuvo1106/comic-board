@@ -229,3 +229,63 @@ describe("activeChips", () => {
     expect(activeChips(f({ q: "spider" }))).toEqual([]);
   });
 });
+
+describe("status (owned / wanted)", () => {
+  const comics = [
+    makeComic({ series: "A" }),
+    makeComic({ series: "B", wanted: true }),
+    makeComic({ series: "C", wanted: true, publisher: "DC" }),
+  ];
+  const series = (fs: Filters) => applyFilters(comics, fs).map((c) => c.series);
+
+  it("shows only owned comics by default", () => {
+    expect(series(f())).toEqual(["A"]);
+    expect(filtersFromParams(new URLSearchParams()).status).toEqual(["owned"]);
+    expect(filtersActive(f())).toBe(false);
+    expect(countActive(f())).toBe(0);
+    expect(activeChips(f())).toEqual([]);
+    // The default isn't written to the URL.
+    expect(filtersToParams(f()).has("status")).toBe(false);
+  });
+
+  it("filters to wanted, and empty or both selected means everything", () => {
+    expect(series(f({ status: ["wanted"] }))).toEqual(["B", "C"]);
+    expect(series(f({ status: ["owned", "wanted"] }))).toHaveLength(3);
+    expect(series(f({ status: [] }))).toHaveLength(3);
+  });
+
+  it("round-trips through the URL, with 'all' kept distinct from the default", () => {
+    for (const status of [["wanted"], [], ["owned"]]) {
+      const filters = f({ status });
+      expect(filtersFromParams(filtersToParams(filters))).toEqual(filters);
+    }
+    expect(filtersToParams(f({ status: [] })).get("status")).toBe("all");
+    expect(filtersToParams(f({ status: ["owned", "wanted"] })).get("status")).toBe("all");
+  });
+
+  it("a non-default status is one chip that resets to the default", () => {
+    expect(countActive(f({ status: ["wanted"] }))).toBe(1);
+    expect(activeChips(f({ status: ["wanted"] }))).toEqual([
+      { key: "status", facet: "Status", label: "Wanted", remove: { type: "status" } },
+    ]);
+    expect(activeChips(f({ status: [] }))[0].label).toBe("All");
+  });
+
+  it("counts statuses in Owned-then-Wanted order, scoped by the other facets", () => {
+    expect(computeFacets(comics, f()).status).toEqual([
+      { value: "owned", label: "Owned", count: 1 },
+      { value: "wanted", label: "Wanted", count: 2 },
+    ]);
+    // Only statuses actually present get an option.
+    expect(computeFacets(comics, f({ publishers: ["DC"] })).status).toEqual([
+      { value: "wanted", label: "Wanted", count: 1 },
+    ]);
+  });
+
+  it("other facets count only what the default view shows", () => {
+    expect(computeFacets(comics, f()).publishers).toEqual([]);
+    expect(computeFacets(comics, f({ status: [] })).publishers).toEqual([
+      { value: "DC", count: 1 },
+    ]);
+  });
+});

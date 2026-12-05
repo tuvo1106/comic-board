@@ -195,6 +195,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           characters: form.characters,
           tags: form.tags,
           notes: form.notes.trim() || null,
+          wanted: form.wanted,
           boardIds: selectedBoards,
         },
       });
@@ -203,8 +204,8 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
         toast(files.length > 1 ? `Uploaded ${files.length} covers` : "Cover uploaded", "success");
         close();
       } else {
-        // Advance, carrying series / publisher / authors / artists / boards
-        // forward as defaults (batches are usually the same series).
+        // Advance, carrying series / publisher / authors / artists / wanted /
+        // boards forward as defaults (batches are usually the same series).
         setIndex((i) => i + 1);
         setForm({
           ...EMPTY_FORM,
@@ -212,6 +213,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           publisher: form.publisher,
           authors: form.authors,
           artists: form.artists,
+          wanted: form.wanted,
         });
       }
     } catch (e) {
@@ -285,7 +287,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
                 onUseCover={applyCover}
                 onUseDetails={useDetailsOnly}
               />
-              <MetadataForm value={form} onChange={setForm} />
+              <MetadataForm value={form} onChange={setForm} showWanted />
               {boards && boards.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">

@@ -11,10 +11,22 @@ export interface Filters {
   tags: string[];
   /** Half-star buckets as strings ("0.5"…"5"), plus "unrated". See `ratingBucket`. */
   ratings: string[];
+  /**
+   * `STATUS_OWNED` / `STATUS_WANTED`. Defaults to owned-only (`DEFAULT_STATUS`),
+   * which is what an absent URL param means; empty or both = everything, written
+   * to the URL as `status=all` so it's distinguishable from the default.
+   */
+  status: string[];
   dateFrom: string | null; // yyyy-mm-dd (inclusive)
   dateTo: string | null; // yyyy-mm-dd (inclusive)
 }
 
+export const STATUS_OWNED = "owned";
+export const STATUS_WANTED = "wanted";
+const STATUS_ALL = "all";
+export const DEFAULT_STATUS: readonly string[] = [STATUS_OWNED];
+
+/** The unfiltered view — not literally empty: wanted comics are hidden by default. */
 export const EMPTY_FILTERS: Filters = {
   q: "",
   series: [],
@@ -24,9 +36,27 @@ export const EMPTY_FILTERS: Filters = {
   characters: [],
   tags: [],
   ratings: [],
+  status: [...DEFAULT_STATUS],
   dateFrom: null,
   dateTo: null,
 };
+
+export function statusOf(c: ComicDTO): string {
+  return c.wanted ? STATUS_WANTED : STATUS_OWNED;
+}
+
+export function statusLabel(value: string): string {
+  return value === STATUS_WANTED ? "Wanted" : "Owned";
+}
+
+export function statusIsDefault(status: string[]): boolean {
+  return status.length === DEFAULT_STATUS.length && DEFAULT_STATUS.every((s) => status.includes(s));
+}
+
+/** Empty or every status selected — no status narrowing at all. */
+function statusIsAll(status: string[]): boolean {
+  return status.length === 0 || [STATUS_OWNED, STATUS_WANTED].every((s) => status.includes(s));
+}
 
 /** Display form for a rating filter value — the URL keeps the raw bucket. */
 export function ratingLabel(value: string): string {
@@ -43,6 +73,7 @@ export function filtersActive(f: Filters): boolean {
     f.characters.length > 0 ||
     f.tags.length > 0 ||
     f.ratings.length > 0 ||
+    !statusIsDefault(f.status) ||
     f.dateFrom !== null ||
     f.dateTo !== null
   );
@@ -55,7 +86,8 @@ export type ChipRemoval =
       key: "publishers" | "authors" | "artists" | "characters" | "tags" | "ratings";
       value: string;
     }
-  | { type: "date"; field: "dateFrom" | "dateTo" };
+  | { type: "date"; field: "dateFrom" | "dateTo" }
+  | { type: "status" }; // back to DEFAULT_STATUS, not to "nothing selected" (= all)
 
 /** A single active-filter chip, carrying its facet so shared values read unambiguously. */
 export interface ActiveChip {
@@ -99,6 +131,16 @@ export function activeChips(f: Filters): ActiveChip[] {
       });
     }
   }
+  // One chip for the whole facet: removing it restores the owned-only default,
+  // where toggling a single value off would instead widen to "all".
+  if (!statusIsDefault(f.status)) {
+    chips.push({
+      key: "status",
+      facet: "Status",
+      label: statusIsAll(f.status) ? "All" : f.status.map(statusLabel).join(", "),
+      remove: { type: "status" },
+    });
+  }
   if (f.dateFrom)
     chips.push({ key: "from", facet: "From", label: f.dateFrom, remove: { type: "date", field: "dateFrom" } });
   if (f.dateTo)
@@ -115,6 +157,7 @@ export function countActive(f: Filters): number {
     f.characters.length +
     f.tags.length +
     f.ratings.length +
+    (statusIsDefault(f.status) ? 0 : 1) +
     (f.dateFrom ? 1 : 0) +
     (f.dateTo ? 1 : 0) +
     (f.q.trim() ? 1 : 0)
@@ -143,6 +186,7 @@ function overlaps(a: string[], b: string[]): boolean {
  */
 export interface BoardFacets extends MetaDTO {
   ratings: { value: string; label: string; count: number }[];
+  status: { value: string; label: string; count: number }[];
 }
 
 export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacets {
@@ -181,8 +225,19 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
     })
     .map(([value, count]) => ({ value, label: ratingLabel(value), count }));
 
+  // Fixed order (Owned, Wanted), not alphabetical; only statuses present.
+  const statusCounts = new Map<string, number>();
+  for (const c of scoped("status")) {
+    const key = statusOf(c);
+    statusCounts.set(key, (statusCounts.get(key) ?? 0) + 1);
+  }
+  const status = [STATUS_OWNED, STATUS_WANTED]
+    .filter((v) => statusCounts.has(v))
+    .map((value) => ({ value, label: statusLabel(value), count: statusCounts.get(value)! }));
+
   return {
     ratings,
+    status,
     series: tally(scoped("series"), (c) => [c.series]),
     publishers: tally(scoped("publishers"), (c) => (c.publisher ? [c.publisher] : [])),
     authors: tally(scoped("authors"), (c) => c.authors),
@@ -220,6 +275,7 @@ export function applyFilters(comics: ComicDTO[], f: Filters): ComicDTO[] {
     // Bucketed, not compared numerically: the histogram's "4.5" bar means the
     // 4.5 bucket, and this has to select exactly the covers it counted.
     if (f.ratings.length && !f.ratings.includes(ratingBucket(c.rating))) return false;
+    if (!statusIsAll(f.status) && !f.status.includes(statusOf(c))) return false;
 
     if (f.dateFrom && (!c.coverDate || c.coverDate < f.dateFrom)) return false;
     if (f.dateTo && (!c.coverDate || c.coverDate > f.dateTo)) return false;
@@ -245,6 +301,9 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     characters: getAll("character"),
     tags: getAll("tag"),
     ratings: getAll("rating"),
+    status: params.has("status")
+      ? getAll("status").filter((v) => v !== STATUS_ALL)
+      : [...DEFAULT_STATUS],
     dateFrom: params.get("from"),
     dateTo: params.get("to"),
   };
@@ -262,6 +321,7 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
     "character",
     "tag",
     "rating",
+    "status",
     "from",
     "to",
   ].forEach((k) => p.delete(k));
@@ -276,6 +336,8 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
   appendAll("character", f.characters);
   appendAll("tag", f.tags);
   appendAll("rating", f.ratings);
+  if (statusIsAll(f.status)) p.set("status", STATUS_ALL);
+  else if (!statusIsDefault(f.status)) appendAll("status", f.status);
   if (f.dateFrom) p.set("from", f.dateFrom);
   if (f.dateTo) p.set("to", f.dateTo);
   return p;

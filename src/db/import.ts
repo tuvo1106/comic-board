@@ -87,6 +87,7 @@ export async function importBackup(
       publisher: c.publisher,
       coverDate: c.coverDate,
       rating: c.rating,
+      wanted: c.wanted ?? false,
       authors: c.authors,
       artists: c.artists,
       characters: c.characters,

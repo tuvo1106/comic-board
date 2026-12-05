@@ -18,6 +18,7 @@ export const comicMetaSchema = z.object({
     .optional()
     .nullable(),
   notes: z.string().trim().max(2000).optional().nullable(),
+  wanted: z.boolean().optional(),
   authors: z.array(z.string().trim().min(1).max(120)).default([]),
   artists: z.array(z.string().trim().min(1).max(120)).default([]), // cover artists
   characters: z.array(z.string().trim().min(1).max(120)).default([]),
@@ -49,6 +50,7 @@ export const comicUpdateSchema = z.object({
     .nullable()
     .optional(),
   notes: z.string().trim().max(2000).nullable().optional(),
+  wanted: z.boolean().optional(),
   authors: z.array(z.string().trim().min(1).max(120)).optional(),
   artists: z.array(z.string().trim().min(1).max(120)).optional(),
   characters: z.array(z.string().trim().min(1).max(120)).optional(),

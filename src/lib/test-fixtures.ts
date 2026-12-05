@@ -13,6 +13,7 @@ export function makeComic(over: Partial<ComicDTO> = {}): ComicDTO {
     coverDate: null,
     rating: null,
     notes: null,
+    wanted: false,
     imageUrl: "/img.webp",
     thumbUrl: "/thumb.webp",
     blurDataUrl: "data:,",

@@ -31,7 +31,7 @@ import type { ReorderResult } from "./Masonry";
 export function BoardView({ boardId }: { boardId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { filters, clear } = useFilters();
+  const { filters, clear, update } = useFilters();
   // My Comics defaults to cover date; custom boards default to their manual
   // (drag) order.
   const { field: sortField, dir: sortDir, setSort } = useSort(
@@ -116,7 +116,13 @@ export function BoardView({ boardId }: { boardId?: string }) {
         )}
         {comics && comics.length === 0 && <EmptyBoard />}
         {comics && comics.length > 0 && filtered.length === 0 && (
-          <NoMatches onClear={clear} />
+          // Nothing explicitly filtered, so it's the owned-only default hiding
+          // a board of wanted comics — Clear would be a no-op; offer them instead.
+          isFiltering ? (
+            <NoMatches action="Clear filters" onAction={clear} />
+          ) : (
+            <NoMatches action="Show wanted" onAction={() => update({ status: [] })} />
+          )
         )}
         {filtered.length > 0 &&
           (view === "list" ? (
@@ -201,15 +207,15 @@ function EmptyBoard() {
   );
 }
 
-function NoMatches({ onClear }: { onClear: () => void }) {
+function NoMatches({ action, onAction }: { action: string; onAction: () => void }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">
       <p className="text-lg font-semibold">No covers match</p>
       <button
-        onClick={onClear}
+        onClick={onAction}
         className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
       >
-        Clear filters
+        {action}
       </button>
     </div>
   );

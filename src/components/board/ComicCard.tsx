@@ -3,6 +3,7 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import type { ComicDTO } from "@/lib/types";
+import { WantedBadge } from "@/components/ui/WantedBadge";
 
 // Decode the full-size cover ahead of a click (on hover/touch-start) so the
 // detail modal opens on an already-decoded image instead of briefly showing the
@@ -87,6 +88,8 @@ export function ComicCard({ comic, height, onOpen, menu, noLayoutId }: Props) {
           </span>
         )}
       </div>
+
+      {comic.wanted && <WantedBadge className="absolute left-2 top-2" />}
 
       {menu && (
         <div
