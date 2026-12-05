@@ -167,7 +167,6 @@ export function MetadataForm({ value, onChange, focusField, showWanted }: Props)
             className="h-4 w-4 cursor-pointer accent-accent"
           />
           Wanted
-          <span className="text-muted">— on my wishlist, not owned yet</span>
         </label>
       )}
     </div>

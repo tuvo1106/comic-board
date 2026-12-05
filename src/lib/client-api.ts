@@ -334,9 +334,8 @@ export function useUpdateComic() {
       // Patched in place: a field edit shouldn't refetch every list + detail + meta.
       qc.setQueryData(keys.comic(updated.id), updated);
       patchComicInLists(qc, updated);
-      // Board counts are owned-only (see ARCHITECTURE.md §5), so a `wanted` flip moves them.
-      // Only a name/publisher/tag change alters the meta facets.
-      if ("wanted" in patch) qc.invalidateQueries({ queryKey: keys.boards });
+      // Board membership/counts can't change from a field edit. Only a
+      // name/publisher/tag change alters the meta facets, so refetch it lazily.
       if (META_FIELDS.some((f) => f in patch)) {
         qc.invalidateQueries({ queryKey: keys.meta });
       }

@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useComics } from "@/lib/client-api";
-import { EMPTY_FILTERS, filtersToParams, type Filters } from "@/lib/filters";
+import { EMPTY_FILTERS, STATUS_OWNED, filtersToParams, type Filters } from "@/lib/filters";
 import {
   computeStats,
   ratingBucket,
@@ -16,7 +16,7 @@ import { BarList, Histogram, Panel, StatCard, YearChart, type BarRow } from "./c
 /** Bars drill through via `filtersToParams` so they can't drift from the URL contract the board parses. */
 export function StatsView() {
   const { data: all, isLoading, isError, error } = useComics(null);
-  // Owned-only: see ARCHITECTURE.md §5.
+  // Owned only. `boardHref` adds status=owned so drill-through counts match.
   const comics = useMemo(() => all?.filter((c) => !c.wanted), [all]);
 
   const stats = useMemo(() => computeStats(comics ?? []), [comics]);
@@ -144,7 +144,7 @@ export function StatsView() {
 
 /** A board URL for one filter — routed through the same serializer the board parses. */
 function boardHref(patch: Partial<Filters>): string {
-  const qs = filtersToParams({ ...EMPTY_FILTERS, ...patch }).toString();
+  const qs = filtersToParams({ ...EMPTY_FILTERS, status: [STATUS_OWNED], ...patch }).toString();
   return qs ? `/?${qs}` : "/";
 }
 

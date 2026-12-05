@@ -153,12 +153,6 @@ single file won't reveal them.
   sweeps deleted comics, then orphaned covers — in that order, so the hard
   delete frees folders the orphan pass collects in the same run. It's guarded
   to the Node runtime because the edge bundle evaluates the same file.
-- **Wanted comics are hidden by default, so every count is owned-only.** An
-  absent `status` filter means owned (`DEFAULT_STATUS` in `lib/filters.ts`),
-  and the numbers that link to a board must agree with what it shows: the
-  stats page, the My Comics tab, and `listBoards`' per-board counts all
-  exclude `wanted`. Changing the default means changing all of them — and the
-  `wanted` invalidation of `["boards"]` in `useUpdateComic`.
 - **A card and its detail view share one `layoutId`.** `ComicCard` and
   `ComicDetail` each build `cover-${id}` independently; Motion's card-to-modal
   fly-in depends on the two strings matching. Rename one and the animation

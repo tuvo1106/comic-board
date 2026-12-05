@@ -108,8 +108,7 @@ export function BoardTabs({ activeBoardId }: Props) {
             href="/"
             label="My Comics"
             active={!onStats && !activeBoardId}
-            // Owned-only: see ARCHITECTURE.md §5.
-            count={comics?.filter((c) => !c.wanted).length}
+            count={comics?.length}
           />
           <SortableContext
             items={boards?.map((b) => b.id) ?? []}
