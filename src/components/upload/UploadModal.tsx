@@ -1,8 +1,15 @@
 "use client";
 
 import { AnimatePresence, motion } from "motion/react";
+import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBoards, useUploadComic } from "@/lib/client-api";
+import {
+  STATUS_WANTED,
+  filtersFromParams,
+  filtersToParams,
+  statusHidesWanted,
+} from "@/lib/filters";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { MetadataForm, EMPTY_FORM, type ComicFormValue } from "@/components/forms/MetadataForm";
@@ -33,6 +40,8 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   const { data: boards } = useBoards();
   const upload = useUploadComic();
   const { toast } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
 
   const [mode, setMode] = useState<Mode>("search");
   const [step, setStep] = useState<Step>("choose");
@@ -48,8 +57,10 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   const [coverFromProvider, setCoverFromProvider] = useState(false);
   const [selectedBoards, setSelectedBoards] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
+  const [wantedSaved, setWantedSaved] = useState(0);
 
   const reset = useCallback(() => {
+    setWantedSaved(0);
     setMode("search");
     setStep("choose");
     setFiles([]);
@@ -179,6 +190,30 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     setStep("details");
   };
 
+  // window, not useSearchParams: this modal is mounted in the layout.
+  const announceUploaded = (total: number, wanted: number) => {
+    const plain = total > 1 ? `Uploaded ${total} covers` : "Cover uploaded";
+    const current = new URLSearchParams(window.location.search);
+    if (wanted === 0 || !statusHidesWanted(filtersFromParams(current).status)) {
+      toast(plain, "success");
+      return;
+    }
+    const onBoard = pathname === "/" || pathname.startsWith("/board/");
+    const base = onBoard ? current : new URLSearchParams();
+    const qs = filtersToParams({ ...filtersFromParams(base), status: [STATUS_WANTED] }, base);
+    toast(
+      total === 1 ? "Added to your wanted list" : `${plain} (${wanted} wanted)`,
+      "success",
+      {
+        duration: 6000,
+        action: {
+          label: "Show wanted",
+          onClick: () => router.push(`${onBoard ? pathname : "/"}?${qs}`, { scroll: false }),
+        },
+      },
+    );
+  };
+
   const saveCurrent = async () => {
     const file = files[index];
     if (!file || !form.series.trim()) return;
@@ -195,16 +230,19 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           characters: form.characters,
           tags: form.tags,
           notes: form.notes.trim() || null,
+          wanted: form.wanted,
           boardIds: selectedBoards,
         },
       });
       const isLast = index >= files.length - 1;
+      const wanted = wantedSaved + (form.wanted ? 1 : 0);
       if (isLast) {
-        toast(files.length > 1 ? `Uploaded ${files.length} covers` : "Cover uploaded", "success");
+        announceUploaded(files.length, wanted);
         close();
       } else {
-        // Advance, carrying series / publisher / authors / artists / boards
-        // forward as defaults (batches are usually the same series).
+        setWantedSaved(wanted);
+        // Advance, carrying series / publisher / authors / artists / wanted /
+        // boards forward as defaults (batches are usually the same series).
         setIndex((i) => i + 1);
         setForm({
           ...EMPTY_FORM,
@@ -212,6 +250,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           publisher: form.publisher,
           authors: form.authors,
           artists: form.artists,
+          wanted: form.wanted,
         });
       }
     } catch (e) {
@@ -285,7 +324,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
                 onUseCover={applyCover}
                 onUseDetails={useDetailsOnly}
               />
-              <MetadataForm value={form} onChange={setForm} />
+              <MetadataForm value={form} onChange={setForm} showWanted />
               {boards && boards.length > 0 && (
                 <div>
                   <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted">

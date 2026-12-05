@@ -14,6 +14,7 @@ export interface ComicFormValue {
   characters: string[];
   tags: string[];
   notes: string;
+  wanted: boolean;
 }
 
 export const EMPTY_FORM: ComicFormValue = {
@@ -26,6 +27,7 @@ export const EMPTY_FORM: ComicFormValue = {
   characters: [],
   tags: [],
   notes: "",
+  wanted: false,
 };
 
 interface Props {
@@ -34,6 +36,9 @@ interface Props {
   /** Field to focus once the form mounts (set when the user clicked directly
    *  on a display-mode field rather than the global Edit button). */
   focusField?: keyof ComicFormValue | null;
+  /** Off in the detail view: its Status toggle already saves `wanted`, and the
+   *  form's copy can be stale, so saving it would revert the toggle. */
+  showWanted?: boolean;
 }
 
 function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
@@ -45,7 +50,7 @@ function Label({ children, required }: { children: React.ReactNode; required?: b
   );
 }
 
-export function MetadataForm({ value, onChange, focusField }: Props) {
+export function MetadataForm({ value, onChange, focusField, showWanted }: Props) {
   const { data: meta } = useMeta();
   const set = <K extends keyof ComicFormValue>(key: K, v: ComicFormValue[K]) =>
     onChange({ ...value, [key]: v });
@@ -152,6 +157,19 @@ export function MetadataForm({ value, onChange, focusField }: Props) {
           className="w-full resize-y rounded-lg border border-border bg-surface-2 px-3 py-2 text-sm outline-none focus:border-accent placeholder:text-muted"
         />
       </div>
+
+      {showWanted && (
+        <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg">
+          <input
+            type="checkbox"
+            checked={value.wanted}
+            onChange={(e) => set("wanted", e.target.checked)}
+            className="h-4 w-4 cursor-pointer accent-accent"
+          />
+          Wanted
+          <span className="text-muted">— on my wishlist, not owned yet</span>
+        </label>
+      )}
     </div>
   );
 }

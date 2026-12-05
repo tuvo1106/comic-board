@@ -61,6 +61,7 @@ export async function POST(req: Request) {
       coverDate: meta.coverDate ?? null,
       rating: meta.rating ?? null,
       notes: meta.notes ?? null,
+      wanted: meta.wanted ?? false,
       authors: meta.authors,
       artists: meta.artists,
       characters: meta.characters,

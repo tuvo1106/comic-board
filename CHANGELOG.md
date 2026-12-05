@@ -4,6 +4,47 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-04 — Wanted comics: a wishlist alongside the collection
+
+- **A comic can be owned or wanted.** New `comics.wanted` column,
+  `NOT NULL DEFAULT false`, so every existing row reads as owned with no
+  backfill (migration `0008_wanted`). Set at upload with a "Wanted" checkbox
+  at the foot of the form (carried forward across a batch), and flipped later
+  with an Owned/Wanted toggle in the detail view that saves on click.
+- **The detail view's edit form deliberately has no Wanted checkbox.** Field
+  edits aren't optimistic, so toggling status and immediately clicking Edit
+  seeded the form from the pre-toggle comic; saving it would have silently
+  reverted the toggle. The toggle is the single writer there.
+- **The board shows owned comics by default.** A Status facet (Owned / Wanted)
+  joins the filter bar. An absent `status` URL param means owned-only;
+  "everything" is written as `status=all` so it stays distinguishable from the
+  default. Picking Wanted from the default *replaces* Owned rather than adding
+  to it (a plain toggle landed on "all"), and the pill shows no active badge
+  while on the default. Clear returns to owned-only, and the Status chip resets
+  to the default rather than widening to all. Unknown `status` values in a link
+  are dropped instead of matching nothing.
+- **Nothing silently disappears.** When no covers match but some hidden by
+  status would (a search hitting a wishlist comic, or a board of only wanted
+  comics), the empty state offers "Show wanted" ahead of Clear — which alone
+  would reset to the same owned-only view. Uploading a wanted cover into a view
+  that hides it toasts "Added to your wanted list" with a Show action.
+- **Counts follow the default too.** Stats, the My Comics tab and board tab
+  counts are owned-only, so every number matches the board it opens (a
+  `wanted` flip invalidates the board list for that reason). Stats with only
+  wanted comics says so rather than showing the empty-collection state.
+- Wanted covers carry a "Wanted" badge in the grid and a "Want" strip on the
+  list-view thumbnail. Backups export the flag; older v1 backups import as
+  owned.
+- **Fixed: backups dropped notes.** `notes` (added in 2f) was never written to
+  the backup manifest or read back by `db:import`, so a `--replace` restore
+  erased every note. Both directions now carry it.
+- **Comment policy: none by default** (ADR-0002, adopted from the author's
+  project template). AGENTS.md's inline-comment tier now defaults to no
+  comment, bans comments that justify a hack instead of fixing it, and sends
+  cross-file invariants to `ARCHITECTURE.md` §5 with one-line pointers — the
+  owned-only counts are the first. Applied to this PR's own comments; existing
+  code is brought into line as it's touched.
+
 ## 2026-09-19 — App icon, logo, and a red accent theme (PR #20)
 
 - **A real app icon, replacing the "C" placeholder tile.** A longbox of

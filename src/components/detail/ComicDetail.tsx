@@ -50,6 +50,7 @@ function toForm(c: ComicDTO): ComicFormValue {
     characters: c.characters,
     tags: c.tags,
     notes: c.notes ?? "",
+    wanted: c.wanted,
   };
 }
 
@@ -404,12 +405,20 @@ export function ComicDetail({ id, asModal }: Props) {
               transition={{ delay: 0.05 }}
               className="flex-1 space-y-5 overflow-y-auto p-5"
             >
-              <Field label="Your rating">
-                <StarRating
-                  value={comic.rating}
-                  onChange={(rating) => updateComic.mutate({ id, patch: { rating } })}
-                />
-              </Field>
+              <div className="flex flex-wrap gap-x-8 gap-y-5">
+                <Field label="Your rating">
+                  <StarRating
+                    value={comic.rating}
+                    onChange={(rating) => updateComic.mutate({ id, patch: { rating } })}
+                  />
+                </Field>
+                <Field label="Status">
+                  <StatusToggle
+                    wanted={comic.wanted}
+                    onChange={(wanted) => updateComic.mutate({ id, patch: { wanted } })}
+                  />
+                </Field>
+              </div>
 
               <div className="flex flex-wrap gap-x-6 gap-y-3">
                   {comic.publisher && (
@@ -686,6 +695,33 @@ function BoardsField({
       >
         {() => <BoardMembershipList comicId={comicId} boardIds={boardIds} />}
       </Menu>
+    </div>
+  );
+}
+
+function StatusToggle({
+  wanted,
+  onChange,
+}: {
+  wanted: boolean;
+  onChange: (wanted: boolean) => void;
+}) {
+  const option = (value: boolean, label: string) => (
+    <button
+      type="button"
+      aria-pressed={wanted === value}
+      onClick={() => wanted !== value && onChange(value)}
+      className={`rounded-md px-3 py-1 text-sm font-medium transition ${
+        wanted === value ? "bg-surface text-fg shadow ring-1 ring-border" : "text-muted hover:text-fg"
+      }`}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div className="inline-flex rounded-lg bg-surface-2 p-0.5">
+      {option(false, "Owned")}
+      {option(true, "Wanted")}
     </div>
   );
 }

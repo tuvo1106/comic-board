@@ -57,6 +57,13 @@
       "when": 1786583209706,
       "tag": "0007_jittery_ultimo",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1796438038099,
+      "tag": "0008_wanted",
+      "breakpoints": true
     }
   ]
 }

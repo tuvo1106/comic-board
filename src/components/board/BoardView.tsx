@@ -5,7 +5,7 @@ import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { keys, useComics, useUpdatePosition } from "@/lib/client-api";
 import { useFilters } from "@/lib/use-filters";
-import { applyFilters, filtersActive } from "@/lib/filters";
+import { applyFilters, filtersActive, statusHidesWanted, statusIsAll } from "@/lib/filters";
 import { navOrder } from "@/lib/nav-order";
 import { useColumns, type ColumnPref } from "@/lib/use-columns";
 import { useMeasureWidth } from "@/lib/use-measure";
@@ -31,7 +31,7 @@ import type { ReorderResult } from "./Masonry";
 export function BoardView({ boardId }: { boardId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { filters, clear } = useFilters();
+  const { filters, clear, update } = useFilters();
   // My Comics defaults to cover date; custom boards default to their manual
   // (drag) order.
   const { field: sortField, dir: sortDir, setSort } = useSort(
@@ -116,7 +116,19 @@ export function BoardView({ boardId }: { boardId?: string }) {
         )}
         {comics && comics.length === 0 && <EmptyBoard />}
         {comics && comics.length > 0 && filtered.length === 0 && (
-          <NoMatches onClear={clear} />
+          <NoMatches
+            // Clear resets to the owned-only default, which would still hide these.
+            reveal={
+              !statusIsAll(filters.status) &&
+              applyFilters(comics, { ...filters, status: [] }).length > 0
+                ? {
+                    label: statusHidesWanted(filters.status) ? "Show wanted" : "Show owned",
+                    onClick: () => update({ status: [] }),
+                  }
+                : null
+            }
+            onClear={isFiltering ? clear : null}
+          />
         )}
         {filtered.length > 0 &&
           (view === "list" ? (
@@ -201,16 +213,38 @@ function EmptyBoard() {
   );
 }
 
-function NoMatches({ onClear }: { onClear: () => void }) {
+function NoMatches({
+  reveal,
+  onClear,
+}: {
+  reveal: { label: string; onClick: () => void } | null;
+  onClear: (() => void) | null;
+}) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">
       <p className="text-lg font-semibold">No covers match</p>
-      <button
-        onClick={onClear}
-        className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
-      >
-        Clear filters
-      </button>
+      <div className="flex items-center gap-2">
+        {reveal && (
+          <button
+            onClick={reveal.onClick}
+            className="rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
+          >
+            {reveal.label}
+          </button>
+        )}
+        {onClear && (
+          <button
+            onClick={onClear}
+            className={
+              reveal
+                ? "rounded-lg px-4 py-2 text-sm font-medium text-muted ring-1 ring-border transition hover:text-fg"
+                : "rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110"
+            }
+          >
+            Clear filters
+          </button>
+        )}
+      </div>
     </div>
   );
 }

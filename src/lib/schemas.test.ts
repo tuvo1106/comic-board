@@ -27,6 +27,11 @@ describe("comicUpdateSchema (partial patch)", () => {
     expect(comicUpdateSchema.parse({ notes: null })).toEqual({ notes: null });
   });
 
+  it("accepts wanted as a boolean only", () => {
+    expect(comicUpdateSchema.parse({ wanted: true })).toEqual({ wanted: true });
+    expect(() => comicUpdateSchema.parse({ wanted: "yes" })).toThrow();
+  });
+
   it("validates rating range and 0.5 steps", () => {
     expect(() => comicUpdateSchema.parse({ rating: 0 })).toThrow();
     expect(() => comicUpdateSchema.parse({ rating: 5.5 })).toThrow();
@@ -55,5 +60,10 @@ describe("comicMetaSchema (upload)", () => {
     expect(comicMetaSchema.parse({ series: "New Series", notes: "read at con" }).notes).toBe(
       "read at con",
     );
+  });
+
+  it("wanted is optional", () => {
+    expect(comicMetaSchema.parse({ series: "New Series" }).wanted).toBeUndefined();
+    expect(comicMetaSchema.parse({ series: "New Series", wanted: true }).wanted).toBe(true);
   });
 });

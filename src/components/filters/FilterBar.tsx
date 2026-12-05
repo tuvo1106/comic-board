@@ -6,7 +6,15 @@ import { useMemo, useRef, useState } from "react";
 import { useCreateBoard, useRenamePublisher } from "@/lib/client-api";
 import { useChromeHeight } from "@/lib/use-chrome-height";
 import { useFilters } from "@/lib/use-filters";
-import { activeChips, computeFacets, countActive, filtersActive } from "@/lib/filters";
+import {
+  DEFAULT_STATUS,
+  activeChips,
+  computeFacets,
+  countActive,
+  filtersActive,
+  statusIsDefault,
+  toggleStatus,
+} from "@/lib/filters";
 import type { ComicDTO } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
@@ -98,6 +106,14 @@ export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
         options={meta.ratings}
         selected={filters.ratings}
         onToggle={(v) => toggle("ratings", v)}
+      />
+
+      <MultiSelect
+        label="Status"
+        options={meta.status}
+        selected={filters.status}
+        activeCount={statusIsDefault(filters.status) ? 0 : filters.status.length}
+        onToggle={(v) => update({ status: toggleStatus(filters.status, v) })}
       />
 
       <DateRangeFilter from={filters.dateFrom} to={filters.dateTo} onChange={update} />
@@ -233,11 +249,12 @@ function ActiveChips() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
             transition={{ type: "spring", stiffness: 500, damping: 40 }}
-            onClick={() =>
-              c.remove.type === "toggle"
-                ? toggle(c.remove.key, c.remove.value)
-                : update({ [c.remove.field]: null })
-            }
+            onClick={() => {
+              const r = c.remove;
+              if (r.type === "toggle") toggle(r.key, r.value);
+              else if (r.type === "date") update({ [r.field]: null });
+              else update({ status: [...DEFAULT_STATUS] });
+            }}
             className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-fg ring-1 ring-accent/30 transition hover:bg-accent/25"
           >
             <span className="font-normal text-muted">{c.facet}:</span>

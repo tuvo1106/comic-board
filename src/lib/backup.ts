@@ -24,6 +24,9 @@ export interface ComicExport {
   publisher: string | null;
   coverDate: string | null;
   rating: number | null;
+  // Optional: v1 backups from before these fields existed must still import.
+  notes?: string | null;
+  wanted?: boolean;
   authors: string[];
   artists: string[]; // cover artists
   characters: string[];
@@ -80,6 +83,8 @@ export async function buildBackupZip(userId: string): Promise<Uint8Array> {
       publisher: c.publisher,
       coverDate: c.coverDate,
       rating: c.rating,
+      notes: c.notes,
+      wanted: c.wanted,
       authors: c.authors,
       artists: c.artists,
       characters: c.characters,

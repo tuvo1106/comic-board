@@ -19,9 +19,18 @@ interface Props {
   /** When set, each option gets an inline rename (pencil) that renames the
    *  underlying entity everywhere it's used. */
   onRename?: (from: string, to: string) => void;
+  /** Overrides `selected.length` when a pre-checked default isn't an active filter. */
+  activeCount?: number;
 }
 
-export function MultiSelect({ label, options, selected, onToggle, onRename }: Props) {
+export function MultiSelect({
+  label,
+  options,
+  selected,
+  onToggle,
+  onRename,
+  activeCount = selected.length,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
@@ -60,7 +69,7 @@ export function MultiSelect({ label, options, selected, onToggle, onRename }: Pr
       : options;
   }, [options, query]);
 
-  const active = selected.length > 0;
+  const active = activeCount > 0;
 
   return (
     <div ref={rootRef} className="relative">
@@ -75,7 +84,7 @@ export function MultiSelect({ label, options, selected, onToggle, onRename }: Pr
         {label}
         {active && (
           <span className="grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1 text-xs font-bold text-accent-fg">
-            {selected.length}
+            {activeCount}
           </span>
         )}
         <ChevronDown className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-180" : ""}`} />
