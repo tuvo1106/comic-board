@@ -84,7 +84,6 @@ export function filtersActive(f: Filters): boolean {
   );
 }
 
-/** How to clear a single active chip — a discriminated action the UI dispatches. */
 export type ChipRemoval =
   | {
       type: "toggle";
@@ -118,12 +117,7 @@ const FACET_CHIPS: {
   { key: "ratings", facet: "Rating", prefix: "r", format: ratingLabel },
 ];
 
-/**
- * Derive the active-filter chips (facet + value + removal action) from filters.
- * Each chip names its facet so a value shared across facets — e.g. "Jim Lee" as
- * both Author and Cover Artist — is unambiguous. Note: `q` has its own search UI
- * and is intentionally excluded here.
- */
+/** `q` is excluded: it has its own search UI. */
 export function activeChips(f: Filters): ActiveChip[] {
   const chips: ActiveChip[] = [];
   for (const { key, facet, prefix, format } of FACET_CHIPS) {
@@ -174,16 +168,6 @@ function overlaps(a: string[], b: string[]): boolean {
 }
 
 /**
- * Facet options + counts derived from a set of comics — used for the filter
- * dropdowns so counts reflect the board you're viewing, not the whole library.
- * (Form autocomplete still uses the global /api/meta.)
- *
- * When `filters` is supplied, each facet's counts respect every *other* active
- * filter but ignore that facet's own selections (standard faceted search): with
- * Publisher=DC active, the Author counts reflect only DC comics, yet the
- * Publisher list still shows every publisher so you can widen the selection.
- */
-/**
  * `MetaDTO` plus the facets that only exist board-side. Ratings aren't in
  * `MetaDTO` because that type is also the `/api/meta` autocomplete payload,
  * where a rating is not a name you type.
@@ -193,6 +177,11 @@ export interface BoardFacets extends MetaDTO {
   status: { value: string; label: string; count: number }[];
 }
 
+/**
+ * Counts over this board's comics, not the library. With `filters`, each facet
+ * respects every other active filter but ignores its own selections, so a
+ * selected facet still offers its alternatives.
+ */
 export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacets {
   const tally = (source: ComicDTO[], pick: (c: ComicDTO) => string[]) => {
     const m = new Map<string, number>();
@@ -205,17 +194,10 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
       .map(([value, count]) => ({ value, count }))
       .sort((a, b) => a.value.localeCompare(b.value));
   };
-  // For a facet, the comics to count over: everything matching the other
-  // filters, with this facet's own selections cleared. With no filters this is
-  // just the full list, so behavior is unchanged.
   const scoped = (facet: keyof Filters) =>
     filters ? applyFilters(comics, { ...filters, [facet]: [] }) : comics;
 
-  // Highest first, with Unrated last — a rating scale has an order, so the
-  // alphabetical sort the name facets use would read as noise ("0.5, 1, 1.5,
-  // 2, 2.5, 3, 3.5, 4, 4.5, 5" sorts as "0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5,
-  // 5" by luck, but "10" would land between "1" and "1.5" if the scale grew).
-  // Only buckets that actually hold something, like every other facet.
+  // Numeric order (highest first, Unrated last), not the name facets' alphabetical sort.
   const ratingCounts = new Map<string, number>();
   for (const c of scoped("ratings")) {
     const key = ratingBucket(c.rating);

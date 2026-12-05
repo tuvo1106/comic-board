@@ -157,7 +157,8 @@ against. Before adding a comment or a doc, ask which of these it actually is:
    exists; an invariant spanning files lives once in `ARCHITECTURE.md` §5, with
    a one-line pointer at each site. Never write a comment that *justifies* a
    hack in our own code — fix the root cause, or open an issue and link it.
-   Bring comments in the code you touch into line; no retroactive sweeps. Test it
+   Bring comments on the code you *change* into line — the blocks you edit,
+   not every file a PR passes through. Test it
    with "would removing this comment make someone reading the code get it
    wrong?" — if yes, keep it; if it just restates what the code already says,
    cut it. A comment should tell an editor what breaks if they change this, not

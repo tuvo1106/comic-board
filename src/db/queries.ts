@@ -66,13 +66,7 @@ interface NameRelation {
   fkKey: "authorId" | "artistId" | "characterId" | "tagId";
 }
 
-/**
- * The four name-association tables share one shape: a join row carrying a
- * comicId plus a foreign key into a globally-shared name table. Loading them,
- * writing them, and faceting them are all driven from this single list rather
- * than four copy-pasted blocks per operation — adding a fifth relation kind
- * (say, colorists) means adding one entry here, not editing four functions.
- */
+/** Loading, writing and faceting all iterate this list: a new relation kind is one entry here. */
 const NAME_RELATIONS: NameRelation[] = [
   {
     key: "authors",
@@ -474,13 +468,6 @@ export async function sweepDeletedComics(maxAgeMs = 24 * 60 * 60 * 1000): Promis
  * Delete cover folders no comic references, last written more than `minAgeMs`
  * ago (default 6h). Returns how many were removed.
  *
- * The accept/discard pair handles the ordinary paths, but an upscale candidate
- * is written to disk *before* anyone decides its fate — so closing the dialog
- * mid-run, navigating away, a crash, or a restart all leave a real folder that
- * nothing will ever point at. Rather than chase each of those, this collects
- * anything unreferenced: self-healing regardless of how the orphan happened,
- * including ones predating this sweep.
- *
  * The age floor is the whole safety story. A candidate is unreferenced *by
  * design* between being generated and being accepted, so sweeping recent
  * folders would delete previews out from under the dialog showing them. Six
@@ -545,11 +532,8 @@ export async function replaceComicCover(
         blurDataUrl: image.blurDataUrl,
         width: image.width,
         height: image.height,
-        // Deliberately cleared. A replacement supersedes any upscale history:
-        // the kept original belonged to the cover being replaced, not to this
-        // one. Leaving it set kept `upscaled: true` and the Revert action alive
-        // for a cover that was never upscaled — and taking it would have
-        // restored the stale original *and deleted the image just uploaded*.
+        // Deliberately cleared: the kept original belonged to the replaced cover.
+        // Left set, Revert would restore it and delete the image just uploaded.
         originalImagePath: null,
       })
       .where(eq(comics.id, id))
@@ -590,11 +574,8 @@ export async function acceptUpscale(
     .get();
   if (!row) return null;
 
-  // Upscaling an already-upscaled cover: the outgoing image is itself a
-  // generated one, and once we repoint away from it nothing references it —
-  // `originalImagePath` stays pinned to the true original, revert only ever
-  // deletes the *current* image, and the sweep only looks at deleted comics. So
-  // it has to be collected here or it leaks a 2400px webp per repeat upscale.
+  // On a repeat upscale the outgoing image is a generated intermediate that
+  // nothing else will ever collect (revert and the sweeps don't reach it).
   const supersededGenerated = row.originalImagePath ? row.imagePath : null;
 
   const dto = db.transaction((tx) => {
@@ -877,7 +858,6 @@ export function getMeta(userId: string): MetaDTO {
     .orderBy(publishers.name)
     .all();
 
-  // Facet name lists, each scoped to the user's comics via the inner join.
   const facets = {} as Record<NameKey, { value: string; count: number }[]>;
   for (const rel of NAME_RELATIONS) {
     facets[rel.key] = db

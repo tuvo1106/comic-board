@@ -58,10 +58,7 @@ export function backupFilename(now = new Date()): string {
   return `comic-board-backup-${stamp}.zip`;
 }
 
-/**
- * Assemble a backup zip for one user's collection: comics (in My-Comics order,
- * so append-on-import preserves ordering) + boards + each full-size cover.
- */
+/** Comics are written in My-Comics order so an append-mode import preserves it. */
 export async function buildBackupZip(userId: string): Promise<Uint8Array> {
   const comics = listComics(userId);
   const boards = listBoards(userId);

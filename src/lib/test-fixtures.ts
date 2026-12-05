@@ -2,7 +2,6 @@ import type { ComicDTO } from "./types";
 
 let seq = 0;
 
-/** Build a ComicDTO for tests; override any field. */
 export function makeComic(over: Partial<ComicDTO> = {}): ComicDTO {
   seq += 1;
   return {

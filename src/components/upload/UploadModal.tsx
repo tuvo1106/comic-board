@@ -25,12 +25,7 @@ interface Props {
 }
 
 type Mode = "search" | "upload";
-/**
- * Which half of the modal is showing. Previously derived from `files.length > 0`
- * — which worked only while "has an image" and "past the picking step" were the
- * same question. They aren't: importing a record's details without its cover
- * lands on the details step with no file yet.
- */
+/** Not derivable from `files.length`: a details-only import reaches "details" with no file. */
 type Step = "choose" | "details";
 
 const ACCEPT = ["image/jpeg", "image/png", "image/webp"];
@@ -71,18 +66,12 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     setSelectedBoards(defaultBoardId ? [defaultBoardId] : []);
   }, [defaultBoardId]);
 
-  // Initialize board selection when the modal transitions to open. Adjusting
-  // state during render (keyed on the open transition) avoids a wasted render
-  // pass compared with doing it in an effect.
   const [prevOpen, setPrevOpen] = useState(open);
   if (open !== prevOpen) {
     setPrevOpen(open);
     if (open) setSelectedBoards(defaultBoardId ? [defaultBoardId] : []);
   }
 
-  // Derive the object-URL preview for the current file during render, and
-  // revoke it when it changes or the component unmounts. `previewSrc` is a pure
-  // function of the selected file, so it needs no separate state.
   const previewSrc = useMemo(
     () => (files[index] ? URL.createObjectURL(files[index]) : null),
     [files, index],
@@ -106,14 +95,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
       return true;
     });
 
-  /**
-   * Swap the image for the entry being edited, leaving the rest of the queue
-   * alone — unlike `addFiles`, which starts a fresh batch.
-   *
-   * Picking the wrong file had no way back: the dropzone renders only when
-   * there's no preview, so the first image you chose was the one you were stuck
-   * with short of closing the modal and losing the metadata with it.
-   */
+  /** Swaps only the entry being edited — unlike `addFiles`, which starts a fresh batch. */
   const replaceCurrentFile = (list: FileList | File[]) => {
     const [next] = accepted(list);
     if (!next) return;
@@ -127,11 +109,8 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     setFiles(incoming);
     setIndex(0);
     setCoverFromProvider(false); // the user's own file now, not the provider's
-    // Only clear the form for a genuinely fresh batch. This used to reset
-    // unconditionally, which silently destroyed everything a provider record had
-    // just filled in — so "pick the right record, then supply my own scan" threw
-    // the metadata away and left the fields blank, exactly the manual re-entry
-    // this feature exists to remove.
+    // Only a fresh batch clears the form: fields a provider record filled in
+    // must survive the user supplying their own scan.
     if (!fromProvider) setForm(EMPTY_FORM);
     setStep("details");
   };
@@ -157,9 +136,6 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     }));
   };
 
-  // Commit a provider cover as the image. When starting from search (no file
-  // yet) it becomes the sole upload; in the details step it replaces the current
-  // one. Moves the modal into the details step.
   const applyCover = (file: File) => {
     setFiles((fs) => (fs.length === 0 ? [file] : fs.map((f, i) => (i === index ? file : f))));
     setCoverFromProvider(true);
@@ -167,20 +143,9 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   };
 
   /**
-   * Take the record's details and go on without its image — the user supplies
-   * their own in the details step's dropzone.
-   *
-   * Dropping the held cover is the part that makes this work a second time
-   * round. The details step hosts its own copy of the search panel, so the
-   * common flow is: import a provider cover, realise it's the wrong variant,
-   * search again, and pick "I'll add my own image". Before, this only set a step
-   * we were already on, so the first cover stayed — and since the dropzone
-   * renders only when there's no preview, there was no way to supply the
-   * replacement. A dead end that looked like the button doing nothing.
-   *
-   * Guarded twice on purpose: a file the *user* chose is never discarded (the
-   * provider only filled in fields for it), and neither is a multi-file batch,
-   * where dropping one entry would renumber the rest mid-queue.
+   * Drops a held provider cover, since the dropzone renders only when there's no
+   * preview. Never drops a file the user chose, or an entry in a multi-file
+   * batch (it would renumber the queue).
    */
   const useDetailsOnly = () => {
     if (coverFromProvider && files.length === 1) {
@@ -278,9 +243,6 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           <ModeToggle mode={mode} onChange={setMode} />
           {mode === "search" ? (
             <div className="mt-4">
-              {/* Search is the default mode and the first thing you do here, so
-                  land the caret in the query box — opening Add and typing
-                  should just work, without a click first. */}
               <MetadataSearch
                 value={form}
                 onApply={applyMetadata}
@@ -316,7 +278,6 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
               )}
             </div>
 
-            {/* Form */}
             <div className="space-y-4">
               <MetadataSearch
                 value={form}
@@ -368,11 +329,6 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
             </button>
             <div className="flex items-center gap-2">
               <AnimatePresence>
-                {/*
-                  An image is now missable — details-only lands here with none —
-                  so say which requirement is outstanding rather than leaving a
-                  disabled button with no explanation.
-                */}
                 {(!form.series.trim() || !file) && (
                   <motion.span
                     initial={{ opacity: 0 }}
@@ -403,14 +359,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   );
 }
 
-/**
- * Swap the previewed image for a different one. A plain `label`-wrapped file
- * input rather than a button, so it needs no ref or imperative `.click()`.
- *
- * Single-file by design: this replaces the entry you're editing, so accepting a
- * multi-select here would be ambiguous — starting a fresh batch is what the
- * dropzone on the choose step is for.
- */
+/** Single-file: it replaces the entry being edited; new batches go through the dropzone. */
 function ReplaceImageButton({ onFile }: { onFile: (list: FileList) => void }) {
   return (
     <label className="block cursor-pointer rounded-lg border border-border px-3 py-1.5 text-center text-xs text-muted transition hover:border-muted hover:text-fg">
@@ -497,8 +446,6 @@ const MODE_TABS: { id: Mode; label: string; Icon: typeof Search }[] = [
 ];
 
 function ModeToggle({ mode, onChange }: { mode: Mode; onChange: (m: Mode) => void }) {
-  // Underlined tab strip matching the board tabs (BoardTabs) so it reads as two
-  // switchable options, not a standalone button.
   return (
     <div className="flex items-center gap-1 border-b border-border">
       {MODE_TABS.map(({ id, label, Icon }) => {

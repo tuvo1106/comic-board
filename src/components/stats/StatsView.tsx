@@ -13,14 +13,7 @@ import {
 import { BarChart as BarChartIcon } from "@/components/ui/icons";
 import { BarList, Histogram, Panel, StatCard, YearChart, type BarRow } from "./charts";
 
-/**
- * The stats page: one screen of charts over the whole collection.
- *
- * Reuses `useComics(null)` rather than adding an API route, so arriving from
- * the board is instant and an upload here refreshes the numbers through the
- * existing invalidation. Bars drill through to the filtered board via
- * `filtersToParams`, so they can't drift from the URL contract it parses.
- */
+/** Bars drill through via `filtersToParams` so they can't drift from the URL contract the board parses. */
 export function StatsView() {
   const { data: all, isLoading, isError, error } = useComics(null);
   // Owned-only: see ARCHITECTURE.md §5.
@@ -30,9 +23,7 @@ export function StatsView() {
 
   return (
     <>
-      {/* Header, tab strip and upload modal are the group layout's
-          (CollectionChrome) — including the search box, which hands off to the
-          board when committed from here. */}
+      {/* Header, tabs, search and upload live in the layout (CollectionChrome). */}
       <main className="mx-auto max-w-[1800px] px-5 py-6">
         <h1 className="text-xl font-bold tracking-tight">Stats</h1>
         <p className="mt-0.5 text-sm text-muted">
@@ -106,9 +97,7 @@ export function StatsView() {
                 />
               </Panel>
 
-              {/* Carries the undated count now that the decade panel is gone —
-                  it was the only place surfacing how many comics have no cover
-                  date, which is the caveat on any of this being complete. */}
+              {/* The only place the undated count is surfaced — keep it if this panel changes. */}
               <Panel
                 title="By release year"
                 subtitle={
@@ -120,9 +109,6 @@ export function StatsView() {
                 <YearChart points={stats.releaseYears} />
               </Panel>
 
-              {/* Fills the slot the release-year panel leaves in this 2-up grid,
-                  and it's the one question the other charts can't answer: they
-                  all rank by volume, this one by how much you liked the work. */}
               <Panel
                 title="Best-rated cover artists"
                 subtitle={`Average rating · ${MIN_RATED_COVERS}+ rated covers`}

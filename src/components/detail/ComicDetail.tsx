@@ -87,16 +87,9 @@ export function ComicDetail({ id, asModal }: Props) {
   const openViewer = () => setViewing(true);
 
   /**
-   * Drop the viewer state when we leave the comic entirely, keep it when we're
-   * only stepping to the next one.
-   *
-   * Both look identical from in here — this component unmounts either way — so
-   * the test is the URL, which the router has already updated by the time this
-   * cleanup runs. Still on `/comic/…` means another `ComicDetail` is mounting
-   * behind us and the zoom should ride along; anything else means the modal is
-   * gone, and a leftover `open` would spring the *next* cover you open straight
-   * into full screen. Deliberately not a `popstate` listener: back is only one
-   * of the ways out, and this catches all of them.
+   * Unmount looks the same whether leaving or stepping to the next cover, so
+   * the URL decides (the router has updated it by now). Not a `popstate`
+   * listener: back is only one of the ways out.
    */
   useEffect(
     () => () => {
@@ -107,8 +100,6 @@ export function ComicDetail({ id, asModal }: Props) {
   const { data: upscaler } = useUpscalerInfo();
   const revertUpscale = useRevertUpscale();
   const [form, setForm] = useState<ComicFormValue | null>(null);
-  // Which field to focus once the form mounts — set when the user clicks
-  // directly on a display-mode field instead of the global Edit button.
   const [focusField, setFocusField] = useState<keyof ComicFormValue | null>(null);
 
   // A cold open mounts the <img> before full.webp has decoded, so the shared
@@ -167,9 +158,7 @@ export function ComicDetail({ id, asModal }: Props) {
     [router, searchParams],
   );
 
-  // Touch swipe → prev/next. The floating side arrows are hidden on small
-  // screens (they overlap the panel and there's no keyboard there), so a
-  // horizontal swipe on the panel is how touch users move between covers.
+  // The side arrows are hidden on small screens, so swipe is the only touch nav.
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const onTouchStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
@@ -188,8 +177,6 @@ export function ComicDetail({ id, asModal }: Props) {
     }
   };
 
-  // Lock background scroll while the modal is open so the board underneath
-  // stays put instead of scrolling behind the backdrop.
   useEffect(() => {
     if (!asModal) return;
     lockScroll();
@@ -200,11 +187,8 @@ export function ComicDetail({ id, asModal }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // A dialog on top owns the keyboard. Without this, Left/Right on the
-      // upscale comparison's range slider ALSO navigated to another comic —
-      // which remounted the keyed dialog and started a fresh upscale on the new
-      // cover, orphaning the candidate you were looking at. Escape likewise
-      // closed the dialog and this modal together.
+      // A dialog on top owns the keyboard: otherwise arrow keys on its slider
+      // navigate covers (orphaning an upscale candidate) and Escape closes both.
       if (replacing || upscaling || viewing) return;
       if (editing) {
         // While editing, Escape backs out of edit mode; don't navigate covers.
@@ -265,7 +249,6 @@ export function ComicDetail({ id, asModal }: Props) {
 
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4 sm:p-8">
-      {/* Backdrop */}
       <motion.div
         className="absolute inset-0 bg-black/70 backdrop-blur-md"
         initial={{ opacity: 0 }}
@@ -274,7 +257,6 @@ export function ComicDetail({ id, asModal }: Props) {
         onClick={close}
       />
 
-      {/* Prev / next */}
       {prev && (
         <NavArrow side="left" onClick={() => goto(prev)}>
           <ChevronLeft className="h-6 w-6" />
@@ -286,13 +268,11 @@ export function ComicDetail({ id, asModal }: Props) {
         </NavArrow>
       )}
 
-      {/* Panel */}
       <div
         onTouchStart={onTouchStart}
         onTouchEnd={onTouchEnd}
         className="relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-surface shadow-2xl ring-1 ring-border md:flex-row"
       >
-        {/* Cover — shared element with the board card. */}
         <div className="relative flex items-center justify-center overflow-hidden bg-black/40 p-4 md:w-[55%]">
           {comic && (
             <CoverBackdrop blurDataUrl={comic.blurDataUrl} thumbUrl={comic.thumbUrl} />
@@ -303,14 +283,9 @@ export function ComicDetail({ id, asModal }: Props) {
               layoutId={`cover-${id}`}
               src={decodedUrl === comic.imageUrl ? comic.imageUrl : comic.thumbUrl}
               alt={comic.series}
-              // `relative` is load-bearing, not cosmetic: the blurred backdrop
-              // and its scrim above are `absolute`, and a statically-positioned
-              // image paints *below* positioned siblings in the same stacking
-              // context — so the cover sat behind both and read as not rendering
-              // at all. It looked fine while opening only because Motion applies
-              // a transform during the layout animation, which promotes the
-              // image; once the animation settled the transform went back to
-              // `none` and the cover dropped behind the scrim.
+              // `relative` is load-bearing: a static image paints below its
+              // `absolute` backdrop and scrim. (It only looks fine mid-animation,
+              // while Motion's transform promotes it.)
               onClick={openViewer}
               className="relative z-10 max-h-[45vh] w-auto cursor-zoom-in rounded-lg object-contain shadow-xl md:max-h-[80vh]"
               layoutCrossfade={false}
@@ -326,10 +301,6 @@ export function ComicDetail({ id, asModal }: Props) {
             // and without an explicit layer they sit under the (now positioned)
             // cover and stop being clickable at all.
             <div className="absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 items-center gap-1.5">
-              {/* Actions only. The dimensions used to sit up here too, which
-                  meant three things overlaying the artwork — they've moved to
-                  the file-info line in the metadata panel, next to the revert
-                  they belong with. */}
               {/* The cover itself opens the viewer too, but an <img> with an
                   onClick isn't reachable by keyboard — this is the affordance
                   that is. */}
@@ -360,7 +331,6 @@ export function ComicDetail({ id, asModal }: Props) {
           )}
         </div>
 
-        {/* Metadata */}
         <div className="flex min-h-0 flex-1 flex-col md:w-[45%]">
           <div className="flex items-start justify-between gap-2 border-b border-border p-5">
             <div className="min-w-0">
@@ -445,9 +415,7 @@ export function ComicDetail({ id, asModal }: Props) {
                       <span className="text-sm">{formatDate(comic.coverDate)}</span>
                     </button>
                   )}
-                  {/* Same shape as its neighbours, but a plain div rather than a
-                      button: they click through to edit that field, and there's
-                      nothing here to edit — it's a property of the image file. */}
+                  {/* A div, not a button like its neighbours: there's nothing to edit. */}
                   <div className="px-1">
                     <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-muted">
                       Image
@@ -487,16 +455,8 @@ export function ComicDetail({ id, asModal }: Props) {
                 <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={close} />
               </Field>
 
-              {/* Only when there's actually a kept pre-upscale cover. No Field
-                  label: the pill already says what this is, and labelling it
-                  "Upscaled" above a pill reading "Upscaled" would be the same
-                  redundancy as the caption this replaced. The size itself moved
-                  up to sit with Publisher / Cover date — same kind of short
-                  scalar fact — so an ordinary cover shows none of this. */}
               {comic.upscaled && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-                  {/* Same treatment as the board chips, so "this image was
-                      altered" carries weight without needing a sentence. */}
                   <span className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs text-fg ring-1 ring-accent/30">
                     <Sparkles className="h-3 w-3" /> Upscaled
                   </span>
@@ -513,8 +473,6 @@ export function ComicDetail({ id, asModal }: Props) {
                     }}
                     className="text-xs text-muted underline underline-offset-2 transition hover:text-fg disabled:opacity-50"
                   >
-                    {/* Just "Revert": the pill beside it already says what
-                        happened, so naming the object again adds nothing. */}
                     {revertUpscale.isPending ? "Reverting…" : "Revert"}
                   </button>
                 </div>
@@ -522,7 +480,6 @@ export function ComicDetail({ id, asModal }: Props) {
             </motion.div>
           ) : null}
 
-          {/* Actions */}
           <div className="flex items-center justify-between gap-2 border-t border-border p-4">
             {editing ? (
               <>
@@ -614,8 +571,7 @@ export function ComicDetail({ id, asModal }: Props) {
         />
       )}
 
-      {/* SPIKE: full-screen cover viewer. Rendered over this modal rather than
-          replacing it, so closing lands back on the metadata you came from. */}
+      {/* Over this modal, not replacing it, so closing returns to the metadata. */}
       <AnimatePresence>
         {comic && viewing && (
           <CoverViewer
@@ -759,10 +715,8 @@ function Field({
   );
 }
 
-// Plain display chips. These deliberately don't filter on click — filtering
-// lives in the board's FilterBar facets, and the list view uses identical-
-// looking chips to *edit*. Keeping the modal chips non-interactive avoids two
-// look-alike chips doing two different things (see TODO item 15 / DR#3a).
+// Deliberately non-interactive: identical-looking list-view chips *edit*, so
+// clickable chips here would be look-alikes doing something different.
 function ChipRow({ values }: { values: string[] }) {
   return (
     <div className="flex flex-wrap gap-1.5">

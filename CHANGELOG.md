@@ -4,6 +4,20 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-04 — Comment sweep under ADR-0002
+
+- **First pass of the minimal-comment policy over existing code**, scoped to
+  the 24 files the wanted-comics PR touched: 856 → 611 comment lines. Cut:
+  narration, section labels (`{/* Backdrop */}`), and histories of where a
+  control used to sit — those belong here, not at the line. Kept, often
+  shortened: invariants, safety reasoning (sweep age floors, authorization),
+  and constraints an edit could silently break.
+- Fixed a misplaced doc: `computeFacets`' doc block sat above the
+  `BoardFacets` interface instead of the function. Dropped stale `TODO item
+  N / DR#…` references to a `TODO.md` that no longer exists.
+- AGENTS.md now scopes the "bring comments into line" rule to the code you
+  *change*, not every file a PR passes through.
+
 ## 2026-12-04 — Wanted comics: a wishlist alongside the collection
 
 - **A comic can be owned or wanted.** New `comics.wanted` column,

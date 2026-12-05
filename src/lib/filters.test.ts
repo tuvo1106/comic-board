@@ -122,7 +122,6 @@ describe("computeFacets", () => {
       makeComic({ publisher: "Marvel", authors: ["Carol"] }),
     ];
     const facets = computeFacets(comics, f({ publishers: ["DC"] }));
-    // Author counts reflect only DC comics.
     expect(facets.authors).toEqual([
       { value: "Alice", count: 1 },
       { value: "Bob", count: 1 },
@@ -204,7 +203,6 @@ describe("activeChips", () => {
       ["Author", "Jim Lee"],
       ["Cover Artist", "Jim Lee"],
     ]);
-    // Distinct keys keep the two chips from clobbering each other in the list.
     expect(new Set(chips.map((c) => c.key)).size).toBe(2);
   });
 

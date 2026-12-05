@@ -28,12 +28,7 @@ interface Props {
   boardComics: ComicDTO[];
   /** The comics currently visible (after filtering) — used by save-as-board. */
   visibleComics: ComicDTO[];
-  /**
-   * The board's own view controls (count, sort, columns, grid/list), pinned at
-   * the right end of this row. They belong to the board, not to filtering, but
-   * they're the same kind of control at the same altitude — a second sticky
-   * band underneath just to hold them read as an extra layer of chrome.
-   */
+  /** The board's view controls (sort, columns, grid/list), pinned at the right end of this row. */
   trailing?: React.ReactNode;
 }
 
@@ -125,31 +120,17 @@ export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
       ref={ref}
       className="sticky top-[var(--top-filters)] z-20 border-b border-border bg-bg/70 backdrop-blur-xl"
     >
-      {/*
-        `items-start`, not `items-center`: every control in this row is the same
-        34px pill, so on one line the two read identically — but when the facets
-        wrap on a narrow viewport, the view controls stay level with the first
-        row of them instead of drifting to the middle of a double-height block.
-      */}
+      {/* items-start, not items-center: keeps the view controls level with the
+          first row when the facets wrap. */}
       <div className="mx-auto flex max-w-[1800px] items-start gap-3 px-5 py-2.5">
-        {/*
-          Always on — this is "how much is on the board right now," not a
-          filter-only readout, and it needs to answer that whether or not
-          anything is filtered. It briefly lived only in the active-chips row
-          as "5 of 25 covers", which looked nicer while filtering but meant
-          there was no count at all the rest of the time — a real loss, not
-          just a missed test (the integration suite's `coverCount()` reads
-          this exact "N covers" text everywhere from "board loaded" to
-          "drill-through landed on the right subset").
-        */}
+        {/* Always shown, filtered or not; the integration suite's coverCount()
+            reads this exact "N covers" text. */}
         <p className="flex-shrink-0 whitespace-nowrap pt-2 text-xs text-muted">
           {visibleComics.length} {visibleComics.length === 1 ? "cover" : "covers"}
         </p>
 
-        {/* Desktop: facets inline. */}
         <div className="hidden min-w-0 flex-wrap items-center gap-2 sm:flex">{facets}</div>
 
-        {/* Mobile: one button that opens the facets in a bottom sheet. */}
         <button
           onClick={() => setSheetOpen(true)}
           className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition sm:hidden ${
@@ -171,22 +152,12 @@ export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
 
         {trailing && (
           <>
-            {/* Same device the tab strip uses to separate boards from Stats:
-                these are controls of the same weight, but a different job. */}
             <div aria-hidden className="mx-1 mt-[7px] hidden h-5 w-px flex-shrink-0 bg-border sm:block" />
             {trailing}
           </>
         )}
       </div>
 
-      {/*
-        Active filters get their own row: the chips, and the two actions that
-        only exist while something is filtered. Those actions used to sit up in
-        the facet row, where their ~245px appearing mid-session wrapped `Date`
-        onto a second line and left the view controls floating against a
-        double-height row. Down here the facet row keeps one stable line, and
-        the actions sit next to the chips they act on.
-      */}
       {active && (
         <div className="mx-auto flex max-w-[1800px] items-center gap-2 px-5 pb-2.5">
           <ActiveChips />
