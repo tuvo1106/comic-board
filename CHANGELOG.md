@@ -4,6 +4,14 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-05 — Wanted comics: trimmed two extras
+
+- Dropped the "— on my wishlist, not owned yet" hint beside the Wanted
+  checkbox, and the "Added to your wanted list / Show wanted" upload toast.
+  Uploads toast "Cover uploaded" whatever their status, as before the
+  feature; the board's empty state still offers "Show wanted" when that's
+  what's hiding the matches.
+
 ## 2026-12-04 — Fixed: intermittent SQLITE_BUSY in `next build`
 
 - **The WAL switch is retried on SQLITE_BUSY** (`src/db/wal.ts`). Parallel
