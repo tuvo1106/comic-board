@@ -4,6 +4,33 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-04 — Comment sweep under ADR-0002
+
+- **A one-off sweep, at the owner's request.** ADR-0002's default is no
+  retroactive sweeps — code comes into line as it's changed — but the files
+  the wanted-comics PR had just touched were swept in a dedicated PR so the
+  policy started from a consistent baseline. Reviewed all 24 of them; 18
+  needed changes. Comment lines across the 24: 856 → 614.
+- **Cut:** narration, section labels (`{/* Backdrop */}`), and histories of
+  how a control came to sit where it does. Each of those histories was
+  checked against this file and `ENGINEERING_NOTES.md` first; all but one
+  were already recorded. The missing one: the 2026-08-01 entry below says the
+  cover count moved to the chips row as "5 of 25 covers" — it was moved back
+  (9f224e0), because with nothing filtered there was then no count at all,
+  and the integration suite's `coverCount()` reads that "N covers" text
+  throughout.
+- **Kept, often shortened:** invariants, safety reasoning (sweep age floors,
+  authorization), and constraints an edit could silently break. The
+  card-to-detail `layoutId` pairing, previously noted in two comments that
+  were cut, is now an `ARCHITECTURE.md` §5 invariant with a pointer at each
+  site.
+- Fixed a misplaced doc (`computeFacets`' sat above the `BoardFacets`
+  interface) and a comment naming the wrong CSS class (`overflow-x-auto` for
+  `overflow-auto`); dropped stale `TODO item N / DR#…` references to a
+  `TODO.md` that no longer exists.
+- AGENTS.md now scopes the "bring comments into line" rule to the code you
+  *change*, not every file a PR passes through.
+
 ## 2026-12-04 — Wanted comics: a wishlist alongside the collection
 
 - **A comic can be owned or wanted.** New `comics.wanted` column,

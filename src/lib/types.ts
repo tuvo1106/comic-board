@@ -1,5 +1,3 @@
-/** Client-facing shapes returned by the API. */
-
 export interface ComicDTO {
   id: string;
   series: string;
@@ -7,7 +5,7 @@ export interface ComicDTO {
   publisher: string | null;
   coverDate: string | null;
   rating: number | null; // 0.5–5 in 0.5 steps; null = unrated
-  notes: string | null; // freeform personal annotation
+  notes: string | null;
   wanted: boolean;
   imageUrl: string; // full-size
   thumbUrl: string; // masonry thumbnail

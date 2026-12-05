@@ -137,12 +137,10 @@ describe("buildBackupZip", () => {
     expect(manifest.version).toBe(BACKUP_VERSION);
     expect(manifest.comics).toHaveLength(2);
     expect(manifest.boards).toHaveLength(1);
-    // Every comic's cover file is present in the zip.
     for (const c of manifest.comics) {
       expect(files[c.coverFile]).toBeInstanceOf(Uint8Array);
       expect(files[c.coverFile].length).toBeGreaterThan(0);
     }
-    // Membership + rating are captured in the manifest.
     const spidey = manifest.comics.find((c) => c.series === "Spider-Man")!;
     expect(spidey.boardIds).toEqual([board.id]);
     const bats = manifest.comics.find((c) => c.series === "Batman")!;
@@ -202,9 +200,7 @@ describe("importBackup (replace)", () => {
     expect(bats.wanted).toBe(true);
     expect(comics.find((c) => c.series === "Spider-Man")!.wanted).toBe(false);
     expect(bats.tags).toEqual(["Facsimile"]);
-    // Membership survived, remapped to the new board id.
     expect(bats.boardIds).toEqual([boardsB[0].id]);
-    // Import mints fresh ids rather than preserving originals.
     expect(bats.id).not.toBe(original.id);
     expect(boardsB[0].id).not.toBe(board.id);
   });

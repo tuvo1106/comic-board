@@ -159,3 +159,7 @@ single file won't reveal them.
   stats page, the My Comics tab, and `listBoards`' per-board counts all
   exclude `wanted`. Changing the default means changing all of them — and the
   `wanted` invalidation of `["boards"]` in `useUpdateComic`.
+- **A card and its detail view share one `layoutId`.** `ComicCard` and
+  `ComicDetail` each build `cover-${id}` independently; Motion's card-to-modal
+  fly-in depends on the two strings matching. Rename one and the animation
+  stops silently — no type error, no failing test.

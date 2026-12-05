@@ -118,11 +118,7 @@ interface SearchResponse {
   candidates: MetadataCandidate[];
 }
 
-/**
- * Search for candidate matches from a single free-text box ("black cat 4").
- * Gated behind `enabled` so it fires on submit, not per keystroke; `retry: false`
- * avoids hammering a rate-limited provider.
- */
+/** Gated behind `enabled` so it fires on submit, not per keystroke; `retry: false` spares a rate-limited provider. */
 export function useMetadataSearch(args: { provider: ProviderId | null; q: string; enabled: boolean }) {
   const { provider, q, enabled } = args;
   return useQuery({
@@ -138,7 +134,6 @@ export function useMetadataSearch(args: { provider: ProviderId | null; q: string
   });
 }
 
-/** Fetch a chosen candidate's full record to prefill the form. */
 export function useMetadataDetail() {
   return useMutation({
     mutationFn: (args: { provider: ProviderId; ref: string; issue?: string | null }) => {
@@ -172,12 +167,7 @@ export function useUpscalerInfo() {
   });
 }
 
-/**
- * Generate a preview. Nothing is committed — the comic is untouched until
- * `useAcceptUpscale`, so declining costs only a discarded folder. `retry: false`
- * because this is slow and expensive; a failure should surface, not silently
- * run the GPU three more times.
- */
+/** Preview only — nothing changes until `useAcceptUpscale`. `retry: false`: a failure shouldn't rerun the GPU job. */
 export function usePreviewUpscale() {
   return useMutation({
     mutationFn: ({ id, scale }: { id: string; scale: number }) =>
@@ -203,7 +193,6 @@ export function useAcceptUpscale() {
   });
 }
 
-/** Throw away a candidate the user declined, so it doesn't linger on disk. */
 export function useDiscardUpscale() {
   return useMutation({
     mutationFn: ({ id, imagePath }: { id: string; imagePath: string }) =>
@@ -290,7 +279,6 @@ export function useUploadComic() {
   });
 }
 
-/** Replace a comic's cover image (multipart), keeping all metadata. */
 export function useReplaceCover() {
   const qc = useQueryClient();
   return useMutation({
@@ -309,8 +297,7 @@ export function useReplaceCover() {
       return (await res.json()) as ComicDTO;
     },
     onSuccess: (updated) => {
-      // Image url/thumb change; push the fresh comic into the detail cache and
-      // every cached list in place (no meta/board change to invalidate).
+      // No meta/board change to invalidate.
       qc.setQueryData(keys.comic(updated.id), updated);
       patchComicInLists(qc, updated);
     },
@@ -344,9 +331,7 @@ export function useUpdateComic() {
         body: JSON.stringify(patch),
       }),
     onSuccess: (updated, { patch }) => {
-      // Push the fresh comic straight into the detail cache (open modal) and
-      // patch it into every cached list in place — a rating/date/issue edit
-      // shouldn't refetch every list + all details + boards + meta.
+      // Patched in place: a field edit shouldn't refetch every list + detail + meta.
       qc.setQueryData(keys.comic(updated.id), updated);
       patchComicInLists(qc, updated);
       // Board counts are owned-only (see ARCHITECTURE.md §5), so a `wanted` flip moves them.

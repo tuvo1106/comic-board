@@ -16,8 +16,6 @@ import { user } from "./auth-schema";
  */
 
 /**
- * A single comic cover + its metadata.
- *
  * `position` is the sort key on the virtual "My Comics" board. Custom-board
  * ordering lives in `boardComics.position` instead. `width`/`height` are the
  * original pixel dimensions, stored so the masonry can reserve aspect-ratio
@@ -30,8 +28,7 @@ export const comics = sqliteTable("comics", {
   userId: text("user_id").references(() => user.id, { onDelete: "cascade" }),
   series: text("series").notNull(),
   issueNumber: text("issue_number"),
-  // Normalized publisher (managed set); null = no publisher. Renaming the
-  // publisher row updates every comic that references it.
+  // null = no publisher.
   publisherId: text("publisher_id").references(() => publishers.id, {
     onDelete: "set null",
   }),
@@ -53,8 +50,6 @@ export const comics = sqliteTable("comics", {
   // so upscaling twice still reverts to the true original rather than to an
   // intermediate generated one.
   originalImagePath: text("original_image_path"),
-  // Freeform personal annotation ("read at con", "signed by X"); unstructured,
-  // unlike rating/tags — no facet or stats involvement.
   notes: text("notes"),
   // NOT NULL DEFAULT false: pre-existing rows read as owned without a backfill.
   wanted: integer("wanted", { mode: "boolean" }).notNull().default(false),

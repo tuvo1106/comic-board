@@ -23,11 +23,7 @@ interface Props {
   onSort: (field: SortField) => void;
 }
 
-/**
- * The list/table view of a board — every field editable in place, sortable
- * column headers, and (unlike the virtualized grid) every row always mounted,
- * which is what makes shift-click range-select straightforward here.
- */
+/** Every row stays mounted (unlike the virtualized grid); shift-click range-select depends on it. */
 export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, onSort }: Props) {
   const { data: meta } = useMeta();
   const suggestions = {
@@ -39,10 +35,8 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
 
   const sortProps = { active: sortField, dir: sortDir, onSort };
 
-  // Multi-select, list-view only for now. A plain Set (not derived from
-  // props) so selection survives a re-render triggered by the row's own
-  // edits; `selected` below prunes ids that fall out of the current
-  // (possibly re-filtered/re-sorted) `comics` list.
+  // State, not derived from props, so selection survives a row's own edits;
+  // `selected` below prunes ids no longer in `comics`.
   const [rawSelected, setRawSelected] = useState<Set<string>>(new Set());
   const [anchorIndex, setAnchorIndex] = useState<number | null>(null);
   const selected = useMemo(() => {
@@ -85,22 +79,15 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
         />
       )}
       {/*
-        The bounded height is what makes the sticky header work at all, not a
-        style choice. `overflow-x-auto` forces overflow-y to `auto` as well
-        (CSS computes a `visible` axis to `auto` when its partner isn't), so
-        this box is already a scroll container — but with auto height it never
-        scrolls vertically, and a sticky child of a container that never scrolls
-        never moves. Giving it a real height makes it the scrollport the header
-        sticks to. The height clears the app chrome above via `--h-chrome`
-        (top bar + tabs + filter row, measured — see `use-chrome-height.ts`).
+        The bounded height is required for the sticky header: overflow-auto
+        makes this a scroll container, but with auto height it never scrolls
+        vertically, so a sticky child never moves. `--h-chrome` is measured in
+        use-chrome-height.ts.
       */}
       <div
         data-list-table
-        // The second figure covers the bulk action bar, which renders in normal
-        // flow directly above this box. Without it, selecting a row pushed the
-        // table's bottom edge below the viewport and the page grew a second
-        // scrollbar outside the one the sticky header is anchored to. The 48px
-        // is `main`'s own vertical padding.
+        // Also subtracts the in-flow bulk action bar, or selecting a row adds a
+        // second page scrollbar. 48px is `main`'s vertical padding.
         className={`${
           selected.size > 0
             ? "max-h-[calc(100vh-var(--h-chrome)-110px)]"
@@ -108,7 +95,6 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
         } overflow-auto rounded-xl border border-border`}
       >
         <div className="min-w-[900px]">
-          {/* Header */}
           <div
             className={`sticky top-0 z-10 grid ${COLS} gap-2 border-b border-border bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-wide text-muted`}
           >
@@ -146,10 +132,7 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
   );
 }
 
-/** Custom tri-state checkbox (checked/indeterminate/unchecked), matching the
- *  boxed-check visual used elsewhere (AuthForm, BoardMembershipList). Sets
- *  `.indeterminate` on the real (visually hidden) input for a11y, since
- *  that's DOM-property-only — no HTML attribute for it. */
+/** `.indeterminate` is set on the hidden input for a11y; it's a DOM property with no HTML attribute. */
 function HeaderCheckbox({
   checked,
   indeterminate,
@@ -254,9 +237,6 @@ function SortHeader({
       {isActive ? (
         <Arrow className="h-3 w-3 shrink-0" />
       ) : (
-        // Faint neutral glyph on hover marks this header as sortable (the plain
-        // Author/Cover Artist/Tags headers stay bare). Once a column is active it
-        // shows the real asc/desc arrow instead.
         <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-0 transition group-hover:opacity-40" />
       )}
     </button>
@@ -330,19 +310,7 @@ function Row({
   );
 }
 
-/**
- * Stored pixel dimensions — read-only, unlike every other cell here, because
- * they're a property of the file rather than metadata you can type.
- *
- * Earns a column because it's the one thing that tells you whether a cover is
- * worth upscaling, and scanning for that in a 400-cover collection is a list-view
- * job. Sortable ascending by total pixels, so "smallest first" surfaces the
- * candidates directly.
- *
- * Dimmed below 1000px wide: roughly where a cover stops filling the detail
- * view's ~960 retina pixels and starts looking soft. A hint, not a verdict —
- * the number is right there to judge for yourself.
- */
+/** Dimmed below 1000px wide: about where a cover stops filling the detail view's ~960 retina pixels. */
 function SizeCell({ comic }: { comic: ComicDTO }) {
   const small = comic.width < 1000;
   return (
@@ -359,10 +327,6 @@ function SizeCell({ comic }: { comic: ComicDTO }) {
   );
 }
 
-/** Rating cell for a list row. Rated comics always show their stars. Unrated
- *  rows stay quiet at rest — a single muted dot instead of five empty outlines —
- *  and reveal the settable stars only when the row is hovered or focused (TODO
- *  item 17 / DR#3c). */
 function RatingCell({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   if (value != null) {
     return <StarRating value={value} size={16} onChange={onChange} />;
@@ -433,10 +397,6 @@ function EditText({
   );
 }
 
-/** Inline publisher cell: click-to-edit text with an autocomplete dropdown of
- *  known publishers. Free text is still allowed for new ones. Delegates the
- *  input + dropdown to the shared Autocomplete, adding the click-to-edit shell
- *  and commit-on-blur/Enter semantics. */
 function EditPublisher({
   value,
   suggestions,

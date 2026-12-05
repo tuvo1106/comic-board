@@ -277,7 +277,6 @@ describe("normalized publishers", () => {
     expect(q.renamePublisher(userA, "DC", "Marvel")).toBe(true);
     expect(q.getComic(userA, c1.id)!.publisher).toBe("Marvel");
     expect(q.getComic(userA, c2.id)!.publisher).toBe("Marvel");
-    // One publisher remains for this user, with the combined count.
     const facet = q.getMeta(userA).publishers;
     expect(facet).toEqual([{ value: "Marvel", count: 2 }]);
   });
@@ -369,7 +368,6 @@ describe("replaceComicCover", () => {
     expect(updated!.imageUrl).not.toBe(oldUrl); // new url → busts the immutable cache
     expect(updated!.imageUrl).toContain(img.id);
     expect(updated!.width).toBe(999);
-    // metadata + boards preserved
     expect(updated!.series).toBe("Batman");
     expect(updated!.authors).toEqual(["Bob Kane"]);
     expect(updated!.boardIds).toContain(board.id);
@@ -430,10 +428,7 @@ describe("upscale accept / revert", () => {
     expect(reverted!.upscaled).toBe(false);
   });
 
-  // Found by review. Replacing a cover on an upscaled comic left
-  // `originalImagePath` pointing at the old original, so the comic still
-  // reported `upscaled: true` and still offered Revert — and taking it would
-  // restore that stale original *and delete the image just uploaded*.
+  // Regression: Revert after a replace restored the stale original and deleted the new upload.
   it("replacing the cover of an upscaled comic clears the upscale, not the new image", async () => {
     const comic = makeComic(userA);
     const trueOriginal = `covers/${comic.id}/full.webp`;
@@ -447,8 +442,6 @@ describe("upscale accept / revert", () => {
 
     expect(after.imageUrl).toContain(replacement.id);
     expect(after.upscaled).toBe(false); // no Revert offered for a cover never upscaled
-    // And the replacement survives: the whole point is that Revert can no
-    // longer reach in and delete it.
     expect(await dirExists(replacement.imagePath)).toBe(true);
     expect(await q.revertUpscale(userA, comic.id, size(600, 910))).toBeNull();
     expect(await dirExists(replacement.imagePath)).toBe(true);
@@ -457,10 +450,7 @@ describe("upscale accept / revert", () => {
     expect(await dirExists(trueOriginal)).toBe(false);
   });
 
-  // Found by review. The first generated cover becomes unreferenced on a second
-  // accept — `originalImagePath` stays pinned to the true original, revert only
-  // deletes the current image, and the sweep only looks at deleted comics — so
-  // nothing would ever have collected it.
+  // Regression: a repeat upscale leaked the first generated cover.
   it("upscaling twice deletes the superseded generated cover", async () => {
     const comic = makeComic(userA);
     const first = await withFile({ ...fakeImage(), width: 1200, height: 1820 });
@@ -474,9 +464,7 @@ describe("upscale accept / revert", () => {
     expect(await dirExists(second.imagePath)).toBe(true); // the live one
   });
 
-  // Found by review. The sweep is the only thing that ever collects cover
-  // files, so a kept original it didn't know about would survive on disk
-  // forever once its row was hard-deleted.
+  // Regression: the deleted-comic sweep leaked the kept pre-upscale original.
   it("the sweep collects the kept original too, not just the live cover", async () => {
     const comic = makeComic(userA);
     const trueOriginal = `covers/${comic.id}/full.webp`;
@@ -492,9 +480,7 @@ describe("upscale accept / revert", () => {
     expect(await dirExists(trueOriginal)).toBe(false);
   });
 
-  // Found by review. Accept/discard cover the ordinary paths, but a candidate is
-  // written to disk before anyone decides its fate — closing mid-run, an
-  // unmount, a crash or a restart all strand one. Nothing else collects them.
+  // A candidate stranded by a mid-run close, crash or restart has no other collector.
   describe("orphaned cover sweep", () => {
     it("deletes unreferenced folders and keeps every referenced one", async () => {
       const comic = makeComic(userA);

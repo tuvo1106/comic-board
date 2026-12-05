@@ -24,10 +24,7 @@ import { ViewToggle } from "./ViewToggle";
 import { ImageIcon } from "@/components/ui/icons";
 import type { ReorderResult } from "./Masonry";
 
-/**
- * The board experience for one tab. `boardId` undefined = the virtual
- * "My Comics" board (all comics). Tabs, upload, and drag are layered on later.
- */
+/** `boardId` undefined = the virtual "My Comics" board (all comics). */
 export function BoardView({ boardId }: { boardId?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -60,9 +57,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
     }
   };
 
-  // Search input + its debounce live in `CollectionChrome` alongside the TopBar
-  // that owns the field. This component reads the committed value from the URL
-  // (`filters.q`) like every other filter.
+  // The search input and its debounce live in CollectionChrome; only the committed `filters.q` arrives here.
 
   const filtered = useMemo(
     () => (comics ? sortComics(applyFilters(comics, filters), sortField, sortDir) : []),
@@ -70,9 +65,6 @@ export function BoardView({ boardId }: { boardId?: string }) {
   );
   const isFiltering = filtersActive(filters);
 
-  // Open the detail modal for a comic (shared by grid + list views): record the
-  // visible order for ←/→ nav, prime the detail cache so it renders instantly,
-  // and carry the board's filter/sort query so the board underneath is stable.
   const openComic = (c: ComicDTO) => {
     navOrder.set(filtered.map((x) => x.id));
     for (const x of filtered) qc.setQueryData(keys.comic(x.id), x);
@@ -84,9 +76,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
 
   return (
     <>
-      {/* Header + tabs + upload modal are the group layout's (CollectionChrome).
-          The filter bar stays here: it's board-scoped, and its facet counts are
-          derived from this board's comics. */}
+      {/* Stays here, not in the layout: facet counts come from this board's comics. */}
       <FilterBar
         boardComics={comics ?? []}
         visibleComics={filtered}
@@ -163,17 +153,12 @@ export function BoardView({ boardId }: { boardId?: string }) {
 // to fill the viewport.
 const SKELETON_PROBE = [{ id: "0" }] as unknown as ComicDTO[];
 
-/**
- * Loading placeholder that mirrors the real masonry: same `computeMasonry`
- * column geometry and uniform card height at the measured width, so when the
- * content arrives it drops into the identical grid with no reflow.
- */
+/** Uses the real `computeMasonry` geometry so content drops in with no reflow. */
 function BoardSkeleton({ columns }: { columns: ColumnPref }) {
   const { ref, width } = useMeasureWidth<HTMLDivElement>();
 
   const layout = useMemo(() => {
     if (width <= 0) return null;
-    // Probe once to learn the real column count and card height for this width.
     const probe = computeMasonry(SKELETON_PROBE, width, columns);
     const cardHeight = probe.placements.get("0")?.height ?? 300;
     const viewport = typeof window !== "undefined" ? window.innerHeight : 900;

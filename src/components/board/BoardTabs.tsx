@@ -43,17 +43,13 @@ interface Props {
 }
 
 /**
- * The view switcher: boards, plus Stats as a trailing peer.
- *
  * Keep exactly one item highlighted at all times. A strip with nothing selected
  * reads as broken, and — since every board tab carries a count — as a scope
  * selector for whatever page it sits above. Stats carries no count for the same
  * reason. Two earlier arrangements failed on this; see `ENGINEERING_NOTES.md`.
  */
 export function BoardTabs({ activeBoardId }: Props) {
-  // Read from the route rather than a prop: the strip is rendered by both the
-  // board and the stats page, and "which view is this?" is the router's answer,
-  // not something each caller should have to remember to pass.
+  // From the route, not a prop: both the board and stats pages render this strip.
   const onStats = usePathname() === "/stats";
   const qc = useQueryClient();
   const { data: boards } = useBoards();
@@ -136,10 +132,6 @@ export function BoardTabs({ activeBoardId }: Props) {
             <Plus className="h-4 w-4" />
           </button>
 
-          {/* Separates the boards (which you can create, rename, reorder and
-              delete) from Stats, which is a view of them all. The `+` above is
-              already a non-board member of this strip, so the precedent for
-              mixing holds; the rule is the divider, not exclusion. */}
           <div aria-hidden className="mx-2 h-4 w-px flex-shrink-0 bg-border" />
           <Tab
             href="/stats"
@@ -222,11 +214,9 @@ function BoardTab({
   const [renameOpen, setRenameOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [name, setName] = useState(board.name);
-  // Only setNodeRef/attributes/listeners are used — like card drag
-  // (Masonry.tsx's CardShell), live per-move reflow via dnd-kit's own
-  // transform is intentionally skipped: the tab strip stays static during
-  // drag (DragOverlay tracks the pointer instead) and reflows once, on
-  // drop, via the `layout` animation below.
+  // dnd-kit's transform is deliberately unused (as in Masonry's CardShell): the
+  // strip stays static while DragOverlay follows the pointer, then reflows once
+  // on drop via the `layout` animation.
   const { setNodeRef, attributes, listeners } = useSortable({ id: board.id });
 
   const doRename = async () => {

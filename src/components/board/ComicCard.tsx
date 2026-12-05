@@ -26,11 +26,6 @@ interface Props {
   noLayoutId?: boolean;
 }
 
-/**
- * A single cover. The blur placeholder is painted immediately as the background;
- * the real thumbnail crossfades in on load so nothing shifts. The cover image
- * carries a shared `layoutId` so it can expand into the detail modal.
- */
 export function ComicCard({ comic, height, onOpen, menu, noLayoutId }: Props) {
   const [loaded, setLoaded] = useState(false);
 
@@ -50,6 +45,7 @@ export function ComicCard({ comic, height, onOpen, menu, noLayoutId }: Props) {
       }}
     >
       <motion.div
+        // Shared-element key: see ARCHITECTURE.md §5.
         layoutId={noLayoutId ? undefined : `cover-${comic.id}`}
         className="absolute inset-0"
         style={{
