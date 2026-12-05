@@ -178,6 +178,8 @@ describe("importBackup (replace)", () => {
       issueNumber: "156",
       publisher: "DC",
       rating: 5,
+      notes: "signed by X",
+      wanted: true,
       tags: ["Facsimile"],
       boardIds: [board.id],
     });
@@ -196,6 +198,9 @@ describe("importBackup (replace)", () => {
     expect(bats.issueNumber).toBe("156");
     expect(bats.publisher).toBe("DC");
     expect(bats.rating).toBe(5);
+    expect(bats.notes).toBe("signed by X");
+    expect(bats.wanted).toBe(true);
+    expect(comics.find((c) => c.series === "Spider-Man")!.wanted).toBe(false);
     expect(bats.tags).toEqual(["Facsimile"]);
     // Membership survived, remapped to the new board id.
     expect(bats.boardIds).toEqual([boardsB[0].id]);

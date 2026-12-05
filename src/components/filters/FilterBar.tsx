@@ -6,7 +6,15 @@ import { useMemo, useRef, useState } from "react";
 import { useCreateBoard, useRenamePublisher } from "@/lib/client-api";
 import { useChromeHeight } from "@/lib/use-chrome-height";
 import { useFilters } from "@/lib/use-filters";
-import { DEFAULT_STATUS, activeChips, computeFacets, countActive, filtersActive } from "@/lib/filters";
+import {
+  DEFAULT_STATUS,
+  activeChips,
+  computeFacets,
+  countActive,
+  filtersActive,
+  statusIsDefault,
+  toggleStatus,
+} from "@/lib/filters";
 import type { ComicDTO } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
@@ -104,7 +112,8 @@ export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
         label="Status"
         options={meta.status}
         selected={filters.status}
-        onToggle={(v) => toggle("status", v)}
+        activeCount={statusIsDefault(filters.status) ? 0 : filters.status.length}
+        onToggle={(v) => update({ status: toggleStatus(filters.status, v) })}
       />
 
       <DateRangeFilter from={filters.dateFrom} to={filters.dateTo} onChange={update} />

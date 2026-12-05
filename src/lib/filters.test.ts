@@ -8,6 +8,8 @@ import {
   filtersActive,
   filtersFromParams,
   filtersToParams,
+  statusHidesWanted,
+  toggleStatus,
   type Filters,
 } from "./filters";
 import { makeComic } from "./test-fixtures";
@@ -261,6 +263,29 @@ describe("status (owned / wanted)", () => {
     }
     expect(filtersToParams(f({ status: [] })).get("status")).toBe("all");
     expect(filtersToParams(f({ status: ["owned", "wanted"] })).get("status")).toBe("all");
+  });
+
+  it("picking a status from the default narrows to it rather than adding to Owned", () => {
+    expect(toggleStatus(["owned"], "wanted")).toEqual(["wanted"]);
+    // Unticking the pre-checked default widens to everything.
+    expect(toggleStatus(["owned"], "owned")).toEqual([]);
+    // Away from the default it's a plain toggle.
+    expect(toggleStatus(["wanted"], "owned")).toEqual(["wanted", "owned"]);
+    expect(toggleStatus(["wanted"], "wanted")).toEqual([]);
+    expect(toggleStatus([], "wanted")).toEqual(["wanted"]);
+  });
+
+  it("ignores unknown status values from the URL", () => {
+    const parse = (qs: string) => filtersFromParams(new URLSearchParams(qs)).status;
+    expect(parse("status=owned_only")).toEqual(["owned"]);
+    expect(parse("status=bogus&status=wanted")).toEqual(["wanted"]);
+    expect(parse("status=all")).toEqual([]);
+  });
+
+  it("knows which selections hide wanted comics", () => {
+    expect(statusHidesWanted(["owned"])).toBe(true);
+    expect(statusHidesWanted(["wanted"])).toBe(false);
+    expect(statusHidesWanted([])).toBe(false);
   });
 
   it("a non-default status is one chip that resets to the default", () => {

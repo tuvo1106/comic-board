@@ -42,13 +42,7 @@ interface Props {
   showWanted?: boolean;
 }
 
-function Label({
-  children,
-  required,
-}: {
-  children: React.ReactNode;
-  required?: boolean;
-}) {
+function Label({ children, required }: { children: React.ReactNode; required?: boolean }) {
   return (
     <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted">
       {children}
@@ -57,12 +51,7 @@ function Label({
   );
 }
 
-export function MetadataForm({
-  value,
-  onChange,
-  focusField,
-  showWanted,
-}: Props) {
+export function MetadataForm({ value, onChange, focusField, showWanted }: Props) {
   const { data: meta } = useMeta();
   const set = <K extends keyof ComicFormValue>(key: K, v: ComicFormValue[K]) =>
     onChange({ ...value, [key]: v });

@@ -54,8 +54,23 @@ export function statusIsDefault(status: string[]): boolean {
 }
 
 /** Empty or every status selected — no status narrowing at all. */
-function statusIsAll(status: string[]): boolean {
+export function statusIsAll(status: string[]): boolean {
   return status.length === 0 || [STATUS_OWNED, STATUS_WANTED].every((s) => status.includes(s));
+}
+
+/** Whether a view with this status selection would hide a wanted comic. */
+export function statusHidesWanted(status: string[]): boolean {
+  return !statusIsAll(status) && !status.includes(STATUS_WANTED);
+}
+
+/**
+ * The Status facet's toggle. Picking another status while still on the
+ * owned-only default *replaces* the selection: a plain toggle would add it to
+ * the pre-checked Owned and land on "all", so "Wanted" would show everything.
+ */
+export function toggleStatus(current: string[], value: string): string[] {
+  if (statusIsDefault(current) && !current.includes(value)) return [value];
+  return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
 }
 
 /** Display form for a rating filter value — the URL keeps the raw bucket. */
@@ -233,7 +248,11 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
   }
   const status = [STATUS_OWNED, STATUS_WANTED]
     .filter((v) => statusCounts.has(v))
-    .map((value) => ({ value, label: statusLabel(value), count: statusCounts.get(value)! }));
+    .map((value) => ({
+      value,
+      label: statusLabel(value),
+      count: statusCounts.get(value)!,
+    }));
 
   return {
     ratings,
@@ -301,12 +320,20 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     characters: getAll("character"),
     tags: getAll("tag"),
     ratings: getAll("rating"),
-    status: params.has("status")
-      ? getAll("status").filter((v) => v !== STATUS_ALL)
-      : [...DEFAULT_STATUS],
+    status: statusFromParams(params),
     dateFrom: params.get("from"),
     dateTo: params.get("to"),
   };
+}
+
+function statusFromParams(params: URLSearchParams): string[] {
+  if (!params.has("status")) return [...DEFAULT_STATUS];
+  const raw = params.getAll("status");
+  if (raw.includes(STATUS_ALL)) return [];
+  // An unknown value (stale or hand-edited link) would match no comic at all;
+  // drop it, and fall back to the default if nothing recognizable is left.
+  const valid = raw.filter((v) => v === STATUS_OWNED || v === STATUS_WANTED);
+  return valid.length ? valid : [...DEFAULT_STATUS];
 }
 
 /** Serialize into a query string, preserving any extra params passed in `base`. */

@@ -46,7 +46,7 @@ export function StatsView() {
             {(error as Error)?.message ?? "Failed to load comics"}
           </p>
         )}
-        {comics && comics.length === 0 && <EmptyStats />}
+        {comics && comics.length === 0 && <EmptyStats wanted={all!.length} />}
 
         {comics && comics.length > 0 && (
           <div className="mt-5 space-y-4">
@@ -217,7 +217,8 @@ function StatsSkeleton() {
   );
 }
 
-function EmptyStats() {
+/** `wanted` > 0: the collection isn't empty, it's all wishlist — say so. */
+function EmptyStats({ wanted }: { wanted: number }) {
   return (
     <div className="flex flex-col items-center justify-center gap-4 py-32 text-center">
       <div className="grid h-16 w-16 place-items-center rounded-2xl bg-surface-2 text-muted">
@@ -226,7 +227,9 @@ function EmptyStats() {
       <div>
         <p className="text-lg font-semibold">No stats yet</p>
         <p className="mt-1 text-sm text-muted">
-          Add a few covers and this page will fill in.
+          {wanted > 0
+            ? `Stats cover the comics you own — ${wanted === 1 ? "your only one is" : `all ${wanted} of yours are`} on your wanted list.`
+            : "Add a few covers and this page will fill in."}
         </p>
       </div>
     </div>

@@ -337,6 +337,16 @@ describe("wanted", () => {
     expect(q.getComic(userA, c.id)!.wanted).toBe(false);
   });
 
+  it("board counts include only owned comics", () => {
+    const b = q.createBoard(userA, "Mixed");
+    makeComic(userA, { boardIds: [b.id] });
+    const w = makeComic(userA, { boardIds: [b.id], wanted: true });
+    const count = () => q.listBoards(userA).find((x) => x.id === b.id)!.count;
+    expect(count()).toBe(1);
+    q.updateComic(userA, w.id, { wanted: false });
+    expect(count()).toBe(2);
+  });
+
   it("can be set at creation and survives an unrelated update", () => {
     const c = makeComic(userA, { wanted: true });
     expect(c.wanted).toBe(true);

@@ -37,14 +37,7 @@ export function useFilters() {
 
   const toggle = useCallback(
     (
-      key: | "series"
-        | "publishers"
-        | "authors"
-        | "artists"
-        | "characters"
-        | "tags"
-        | "ratings"
-        | "status",
+      key: "series" | "publishers" | "authors" | "artists" | "characters" | "tags" | "ratings",
       value: string,
     ) => {
       const current = filters[key];

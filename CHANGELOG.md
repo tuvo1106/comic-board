@@ -18,15 +18,26 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 - **The board shows owned comics by default.** A Status facet (Owned / Wanted)
   joins the filter bar. An absent `status` URL param means owned-only;
   "everything" is written as `status=all` so it stays distinguishable from the
-  default. Clear returns to owned-only, and the Status chip resets to the
-  default rather than widening to all. A board holding only wanted comics
-  offers "Show wanted" instead of a no-op "Clear filters".
-- **Stats count owned comics only** — the wishlist isn't the collection, and
-  every bar drills through to the owned-by-default board, so the counts have to
-  match.
+  default. Picking Wanted from the default *replaces* Owned rather than adding
+  to it (a plain toggle landed on "all"), and the pill shows no active badge
+  while on the default. Clear returns to owned-only, and the Status chip resets
+  to the default rather than widening to all. Unknown `status` values in a link
+  are dropped instead of matching nothing.
+- **Nothing silently disappears.** When no covers match but some hidden by
+  status would (a search hitting a wishlist comic, or a board of only wanted
+  comics), the empty state offers "Show wanted" ahead of Clear — which alone
+  would reset to the same owned-only view. Uploading a wanted cover into a view
+  that hides it toasts "Added to your wanted list" with a Show action.
+- **Counts follow the default too.** Stats, the My Comics tab and board tab
+  counts are owned-only, so every number matches the board it opens (a
+  `wanted` flip invalidates the board list for that reason). Stats with only
+  wanted comics says so rather than showing the empty-collection state.
 - Wanted covers carry a "Wanted" badge in the grid and a "Want" strip on the
   list-view thumbnail. Backups export the flag; older v1 backups import as
   owned.
+- **Fixed: backups dropped notes.** `notes` (added in 2f) was never written to
+  the backup manifest or read back by `db:import`, so a `--replace` restore
+  erased every note. Both directions now carry it.
 
 ## 2026-09-19 — App icon, logo, and a red accent theme (PR #20)
 
