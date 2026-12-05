@@ -79,7 +79,7 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
         />
       )}
       {/*
-        The bounded height is required for the sticky header: overflow-x-auto
+        The bounded height is required for the sticky header: overflow-auto
         makes this a scroll container, but with auto height it never scrolls
         vertically, so a sticky child never moves. `--h-chrome` is measured in
         use-chrome-height.ts.
@@ -327,7 +327,6 @@ function SizeCell({ comic }: { comic: ComicDTO }) {
   );
 }
 
-
 function RatingCell({ value, onChange }: { value: number | null; onChange: (v: number | null) => void }) {
   if (value != null) {
     return <StarRating value={value} size={16} onChange={onChange} />;
@@ -397,7 +396,6 @@ function EditText({
     />
   );
 }
-
 
 function EditPublisher({
   value,

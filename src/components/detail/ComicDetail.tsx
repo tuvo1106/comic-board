@@ -87,9 +87,11 @@ export function ComicDetail({ id, asModal }: Props) {
   const openViewer = () => setViewing(true);
 
   /**
-   * Unmount looks the same whether leaving or stepping to the next cover, so
-   * the URL decides (the router has updated it by now). Not a `popstate`
-   * listener: back is only one of the ways out.
+   * Close the viewer only when leaving the comic entirely — a leftover open
+   * state springs the next cover you open straight into full screen. Unmount
+   * looks the same for leaving and for stepping to the next cover, so the URL
+   * decides (the router has updated it by now). Not a `popstate` listener:
+   * back is only one of the ways out.
    */
   useEffect(
     () => () => {
@@ -280,6 +282,7 @@ export function ComicDetail({ id, asModal }: Props) {
           {comic ? (
             <motion.img
               ref={coverRef}
+              // Shared-element key: see ARCHITECTURE.md §5.
               layoutId={`cover-${id}`}
               src={decodedUrl === comic.imageUrl ? comic.imageUrl : comic.thumbUrl}
               alt={comic.series}

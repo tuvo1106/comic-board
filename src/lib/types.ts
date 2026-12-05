@@ -1,4 +1,3 @@
-
 export interface ComicDTO {
   id: string;
   series: string;

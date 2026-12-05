@@ -26,7 +26,6 @@ interface Props {
   noLayoutId?: boolean;
 }
 
-/** The blur background must stay painted under the thumbnail: it's what keeps load shift-free. */
 export function ComicCard({ comic, height, onOpen, menu, noLayoutId }: Props) {
   const [loaded, setLoaded] = useState(false);
 
@@ -46,6 +45,7 @@ export function ComicCard({ comic, height, onOpen, menu, noLayoutId }: Props) {
       }}
     >
       <motion.div
+        // Shared-element key: see ARCHITECTURE.md §5.
         layoutId={noLayoutId ? undefined : `cover-${comic.id}`}
         className="absolute inset-0"
         style={{
