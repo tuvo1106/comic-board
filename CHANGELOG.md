@@ -4,13 +4,25 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
-## 2026-12-05 — Wanted comics: trimmed two extras
+## 2026-12-05 — Wanted comics: the board shows everything by default
 
+- **The default view is now all comics, owned and wanted together.** The
+  owned-only default hid half of what the feature adds. Status is now an
+  ordinary facet: nothing selected means everything, `?status=owned` /
+  `?status=wanted` narrow it, and the old `status=all` param still parses (as
+  everything). That retired the special cases the owned-only default needed:
+  `DEFAULT_STATUS`, the `toggleStatus` replace-on-first-pick rule, and the
+  `status=all` serialization.
+- **Tab and board counts count every comic again**, matching the board they
+  open; the `wanted` join in `listBoards` and the board-list invalidation on a
+  status flip are gone, as is the `ARCHITECTURE.md` invariant that tied them
+  together.
+- **Stats still count owned comics only** — the wishlist isn't the
+  collection — and every drill-through link now carries `status=owned`, so a
+  bar's count still matches the board it opens.
 - Dropped the "— on my wishlist, not owned yet" hint beside the Wanted
-  checkbox, and the "Added to your wanted list / Show wanted" upload toast.
-  Uploads toast "Cover uploaded" whatever their status, as before the
-  feature; the board's empty state still offers "Show wanted" when that's
-  what's hiding the matches.
+  checkbox, and the "Added to your wanted list / Show wanted" upload toast
+  (which only made sense while wanted covers were hidden).
 
 ## 2026-12-04 — Fixed: intermittent SQLITE_BUSY in `next build`
 

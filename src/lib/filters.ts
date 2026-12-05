@@ -11,7 +11,7 @@ export interface Filters {
   tags: string[];
   /** Half-star buckets as strings ("0.5"…"5"), plus "unrated". See `ratingBucket`. */
   ratings: string[];
-  /** Absent URL param = `DEFAULT_STATUS`; empty = all, serialized as `status=all`. */
+  /** Empty = all; owned + wanted together is also all. */
   status: string[];
   dateFrom: string | null; // yyyy-mm-dd (inclusive)
   dateTo: string | null; // yyyy-mm-dd (inclusive)
@@ -19,10 +19,6 @@ export interface Filters {
 
 export const STATUS_OWNED = "owned";
 export const STATUS_WANTED = "wanted";
-const STATUS_ALL = "all";
-export const DEFAULT_STATUS: readonly string[] = [STATUS_OWNED];
-
-/** Not literally empty: status defaults to owned-only. */
 export const EMPTY_FILTERS: Filters = {
   q: "",
   series: [],
@@ -32,7 +28,7 @@ export const EMPTY_FILTERS: Filters = {
   characters: [],
   tags: [],
   ratings: [],
-  status: [...DEFAULT_STATUS],
+  status: [],
   dateFrom: null,
   dateTo: null,
 };
@@ -45,22 +41,12 @@ export function statusLabel(value: string): string {
   return value === STATUS_WANTED ? "Wanted" : "Owned";
 }
 
-export function statusIsDefault(status: string[]): boolean {
-  return status.length === DEFAULT_STATUS.length && DEFAULT_STATUS.every((s) => status.includes(s));
-}
-
 export function statusIsAll(status: string[]): boolean {
   return status.length === 0 || [STATUS_OWNED, STATUS_WANTED].every((s) => status.includes(s));
 }
 
 export function statusHidesWanted(status: string[]): boolean {
   return !statusIsAll(status) && !status.includes(STATUS_WANTED);
-}
-
-// Replaces the default rather than adding to it: Owned + Wanted would be "all".
-export function toggleStatus(current: string[], value: string): string[] {
-  if (statusIsDefault(current) && !current.includes(value)) return [value];
-  return current.includes(value) ? current.filter((v) => v !== value) : [...current, value];
 }
 
 /** Display form for a rating filter value — the URL keeps the raw bucket. */
@@ -78,7 +64,7 @@ export function filtersActive(f: Filters): boolean {
     f.characters.length > 0 ||
     f.tags.length > 0 ||
     f.ratings.length > 0 ||
-    !statusIsDefault(f.status) ||
+    !statusIsAll(f.status) ||
     f.dateFrom !== null ||
     f.dateTo !== null
   );
@@ -130,12 +116,11 @@ export function activeChips(f: Filters): ActiveChip[] {
       });
     }
   }
-  // One chip that resets to the default; removing a single value could widen to "all".
-  if (!statusIsDefault(f.status)) {
+  if (!statusIsAll(f.status)) {
     chips.push({
       key: "status",
       facet: "Status",
-      label: statusIsAll(f.status) ? "All" : f.status.map(statusLabel).join(", "),
+      label: f.status.map(statusLabel).join(", "),
       remove: { type: "status" },
     });
   }
@@ -155,7 +140,7 @@ export function countActive(f: Filters): number {
     f.characters.length +
     f.tags.length +
     f.ratings.length +
-    (statusIsDefault(f.status) ? 0 : 1) +
+    (statusIsAll(f.status) ? 0 : 1) +
     (f.dateFrom ? 1 : 0) +
     (f.dateTo ? 1 : 0) +
     (f.q.trim() ? 1 : 0)
@@ -297,11 +282,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
 }
 
 function statusFromParams(params: URLSearchParams): string[] {
-  if (!params.has("status")) return [...DEFAULT_STATUS];
-  const raw = params.getAll("status");
-  if (raw.includes(STATUS_ALL)) return [];
-  const valid = raw.filter((v) => v === STATUS_OWNED || v === STATUS_WANTED);
-  return valid.length ? valid : [...DEFAULT_STATUS];
+  return params.getAll("status").filter((v) => v === STATUS_OWNED || v === STATUS_WANTED);
 }
 
 /** Serialize into a query string, preserving any extra params passed in `base`. */
@@ -331,8 +312,7 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
   appendAll("character", f.characters);
   appendAll("tag", f.tags);
   appendAll("rating", f.ratings);
-  if (statusIsAll(f.status)) p.set("status", STATUS_ALL);
-  else if (!statusIsDefault(f.status)) appendAll("status", f.status);
+  if (!statusIsAll(f.status)) appendAll("status", f.status);
   if (f.dateFrom) p.set("from", f.dateFrom);
   if (f.dateTo) p.set("to", f.dateTo);
   return p;

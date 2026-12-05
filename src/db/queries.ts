@@ -709,8 +709,6 @@ export function listBoards(userId: string): BoardDTO[] {
     .select({ boardId: boardComics.boardId, c: sql<number>`count(*)` })
     .from(boardComics)
     .innerJoin(boards, and(eq(boards.id, boardComics.boardId), eq(boards.userId, userId)))
-    // Owned-only: see ARCHITECTURE.md §5.
-    .innerJoin(comics, and(eq(comics.id, boardComics.comicId), eq(comics.wanted, false)))
     .groupBy(boardComics.boardId)
     .all();
   const countMap = new Map(counts.map((c) => [c.boardId, c.c]));

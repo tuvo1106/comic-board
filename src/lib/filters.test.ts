@@ -9,7 +9,6 @@ import {
   filtersFromParams,
   filtersToParams,
   statusHidesWanted,
-  toggleStatus,
   type Filters,
 } from "./filters";
 import { makeComic } from "./test-fixtures";
@@ -238,41 +237,26 @@ describe("status (owned / wanted)", () => {
   ];
   const series = (fs: Filters) => applyFilters(comics, fs).map((c) => c.series);
 
-  it("shows only owned comics by default", () => {
-    expect(series(f())).toEqual(["A"]);
-    expect(filtersFromParams(new URLSearchParams()).status).toEqual(["owned"]);
+  it("shows everything by default", () => {
+    expect(series(f())).toHaveLength(3);
+    expect(filtersFromParams(new URLSearchParams()).status).toEqual([]);
     expect(filtersActive(f())).toBe(false);
-    expect(countActive(f())).toBe(0);
-    expect(activeChips(f())).toEqual([]);
     expect(filtersToParams(f()).has("status")).toBe(false);
   });
 
-  it("filters to wanted, and empty or both selected means everything", () => {
+  it("filters by status, and both selected is the same as neither", () => {
+    expect(series(f({ status: ["owned"] }))).toEqual(["A"]);
     expect(series(f({ status: ["wanted"] }))).toEqual(["B", "C"]);
     expect(series(f({ status: ["owned", "wanted"] }))).toHaveLength(3);
-    expect(series(f({ status: [] }))).toHaveLength(3);
+    expect(filtersActive(f({ status: ["owned", "wanted"] }))).toBe(false);
   });
 
-  it("round-trips through the URL, with 'all' kept distinct from the default", () => {
-    for (const status of [["wanted"], [], ["owned"]]) {
+  it("round-trips through the URL and ignores unknown values", () => {
+    for (const status of [["wanted"], ["owned"], []]) {
       const filters = f({ status });
       expect(filtersFromParams(filtersToParams(filters))).toEqual(filters);
     }
-    expect(filtersToParams(f({ status: [] })).get("status")).toBe("all");
-    expect(filtersToParams(f({ status: ["owned", "wanted"] })).get("status")).toBe("all");
-  });
-
-  it("picking a status from the default narrows to it rather than adding to Owned", () => {
-    expect(toggleStatus(["owned"], "wanted")).toEqual(["wanted"]);
-    expect(toggleStatus(["owned"], "owned")).toEqual([]);
-    expect(toggleStatus(["wanted"], "owned")).toEqual(["wanted", "owned"]);
-    expect(toggleStatus(["wanted"], "wanted")).toEqual([]);
-    expect(toggleStatus([], "wanted")).toEqual(["wanted"]);
-  });
-
-  it("ignores unknown status values from the URL", () => {
     const parse = (qs: string) => filtersFromParams(new URLSearchParams(qs)).status;
-    expect(parse("status=owned_only")).toEqual(["owned"]);
     expect(parse("status=bogus&status=wanted")).toEqual(["wanted"]);
     expect(parse("status=all")).toEqual([]);
   });
@@ -283,12 +267,12 @@ describe("status (owned / wanted)", () => {
     expect(statusHidesWanted([])).toBe(false);
   });
 
-  it("a non-default status is one chip that resets to the default", () => {
+  it("an active status is one chip that clears the filter", () => {
     expect(countActive(f({ status: ["wanted"] }))).toBe(1);
     expect(activeChips(f({ status: ["wanted"] }))).toEqual([
       { key: "status", facet: "Status", label: "Wanted", remove: { type: "status" } },
     ]);
-    expect(activeChips(f({ status: [] }))[0].label).toBe("All");
+    expect(activeChips(f({ status: ["owned", "wanted"] }))).toEqual([]);
   });
 
   it("counts statuses in Owned-then-Wanted order, scoped by the other facets", () => {
@@ -299,12 +283,6 @@ describe("status (owned / wanted)", () => {
     expect(computeFacets(comics, f({ publishers: ["DC"] })).status).toEqual([
       { value: "wanted", label: "Wanted", count: 1 },
     ]);
-  });
-
-  it("other facets count only what the default view shows", () => {
-    expect(computeFacets(comics, f()).publishers).toEqual([]);
-    expect(computeFacets(comics, f({ status: [] })).publishers).toEqual([
-      { value: "DC", count: 1 },
-    ]);
+    expect(computeFacets(comics, f({ status: ["owned"] })).publishers).toEqual([]);
   });
 });
