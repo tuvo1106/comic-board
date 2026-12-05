@@ -129,6 +129,37 @@ width) was three lines; noticing was the whole job.
 
 ## Bugs
 
+### SQLITE_BUSY at build: the busy timeout that didn't apply (2026-12-04)
+
+CI's `next build` failed once with `SQLITE_BUSY: database is locked` while
+"collecting page data" — on a comments-only PR, after the same branch had
+passed minutes earlier. The first failure in the repo's CI history, and a
+re-run went green, so the tempting read was "flake, move on."
+
+The cause: page-data collection imports every route module in parallel
+workers, each route imports `db/client.ts`, and that module opens the SQLite
+file and runs `PRAGMA journal_mode = WAL` at import time. On a fresh file
+(CI's checkout has none), the WAL switch needs an exclusive lock, and when
+another connection is switching the same file SQLite can return SQLITE_BUSY
+*without invoking the busy handler*. better-sqlite3's default 5s `timeout`
+is exactly that handler, so it never helped.
+
+Reproduced outside Next with six `node` processes opening one fresh file at
+once: ~1 run in 15 hit BUSY, always on the WAL pragma. Fix: retry that one
+statement on SQLITE_BUSY (`src/db/wal.ts`, 20 × 50ms). Same harness after:
+0 BUSY in 150 runs, and every process ends in WAL mode.
+
+Rejected: opening the connection lazily so the build never touches the
+database. It's the purer fix — the build has no business creating
+`data/comic-board.db` — but the exported `db`/`sqlite` handles are imported
+everywhere, so laziness means a proxy or a getter at every call site, for a
+race that the retry also closes for other concurrent openers (a `db:migrate`
+racing a starting dev server).
+
+Lesson: "a re-run passed" is evidence the failure is intermittent, not that
+it's external. The stack trace said which statement failed; ten minutes with
+a six-process loop said why.
+
 ### A bar chart where 10 and 8 drew the same height (2026-08-01)
 
 **Reported as "the bar graph isn't straight", then "141 looks barely above

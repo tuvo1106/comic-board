@@ -4,6 +4,15 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-04 — Fixed: intermittent SQLITE_BUSY in `next build`
+
+- **The WAL switch is retried on SQLITE_BUSY** (`src/db/wal.ts`). Parallel
+  build workers each open the database on import; on a fresh file, SQLite can
+  reject a concurrent `journal_mode = WAL` with SQLITE_BUSY without consulting
+  better-sqlite3's busy timeout. Reproduced at ~1 in 15 runs with six
+  processes; 0 in 150 with the retry. Root cause and the rejected lazy-open
+  alternative: `ENGINEERING_NOTES.md`, "SQLITE_BUSY at build".
+
 ## 2026-12-04 — Comment sweep under ADR-0002
 
 - **A one-off sweep, at the owner's request.** ADR-0002's default is no

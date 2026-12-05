@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/better-sqlite3";
 import fs from "node:fs";
 import path from "node:path";
 import * as schema from "./schema";
+import { enableWal } from "./wal";
 
 /**
  * Single shared SQLite connection. Next.js can re-evaluate modules across HMR
@@ -15,7 +16,7 @@ const DB_PATH = process.env.DATABASE_PATH ?? path.join(DATA_DIR, "comic-board.db
 function createConnection() {
   fs.mkdirSync(path.dirname(DB_PATH), { recursive: true });
   const sqlite = new Database(DB_PATH);
-  sqlite.pragma("journal_mode = WAL");
+  enableWal(sqlite);
   sqlite.pragma("foreign_keys = ON");
   return sqlite;
 }
