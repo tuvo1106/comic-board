@@ -77,6 +77,11 @@ try {
 
   await listViewBasics(ctx, { N });
   await listViewSizeColumn(ctx);
+  // The list headers sort through `setSort`, which remembers per board; don't
+  // let that reorder every later test's board.
+  await p.evaluate(() =>
+    Object.keys(localStorage).filter((k) => k.startsWith("comic-board:sort:")).forEach((k) => localStorage.removeItem(k)),
+  );
   await bulkActions(ctx);
   await boardTabsAndReorder(ctx);
   await searchAutocomplete(ctx, { N });

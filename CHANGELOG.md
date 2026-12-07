@@ -9,10 +9,13 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 - **A sort you pick sticks to that board across visits.** It's remembered per
   board, so My Comics and each custom board keep their own, and stored in the
   browser (`comic-board:sort:<boardId|all>`), like the grid/list view and
-  column count. A sort in the URL still wins, so shared links show what they
-  say; with none, the board's remembered sort applies, then its default (cover
-  date for My Comics, manual order for custom boards). The precedence lives in
-  `resolveSort` in `lib/sort.ts`, with unit tests.
+  column count. A deleted board's entry is removed.
+- **The URL stays the source of truth.** Choosing a sort always writes
+  `?sort=&dir=`. Arriving with none writes the remembered sort in, so a copied
+  link shows the sort it was copied with, not the recipient's. The remembered
+  sort is read on arrival only, never watched, so sorting in one tab doesn't
+  re-sort another. The precedence lives in `resolveSort` in `lib/sort.ts`, with
+  unit tests.
 
 ## 2026-12-07 — Fixed: filters wouldn't clear in production builds
 
