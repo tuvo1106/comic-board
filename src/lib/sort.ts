@@ -66,6 +66,40 @@ export function isSortDir(v: string | null): v is SortDir {
   return v === "asc" || v === "desc";
 }
 
+export interface SortPref {
+  field: SortField;
+  dir: SortDir;
+}
+
+/** A remembered sort from storage; anything malformed reads as none. */
+export function parseSortPref(raw: string | null): SortPref | null {
+  if (!raw) return null;
+  try {
+    const v = JSON.parse(raw) as { field?: string; dir?: string };
+    const field = v.field ?? null;
+    const dir = v.dir ?? null;
+    return isSortField(field) && isSortDir(dir) ? { field, dir } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The sort in effect: the URL's when it names one (so shared links win), else
+ * the board's remembered sort, else its default. A lone `dir` in the URL still
+ * applies to whichever field that picks.
+ */
+export function resolveSort(
+  url: { sort: string | null; dir: string | null },
+  saved: SortPref | null,
+  defaultField: SortField,
+): SortPref {
+  const field = isSortField(url.sort) ? url.sort : (saved?.field ?? defaultField);
+  if (isSortDir(url.dir)) return { field, dir: url.dir };
+  if (!isSortField(url.sort) && saved) return saved;
+  return { field, dir: NATURAL_DIR[field] };
+}
+
 /** Leading integer of an issue string ("Annual 1" -> 1, "300" -> 300). */
 function issueNumber(s: string | null): number | null {
   if (!s) return null;

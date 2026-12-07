@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NATURAL_DIR, isSortDir, isSortField, sortComics } from "./sort";
+import { NATURAL_DIR, isSortDir, isSortField, parseSortPref, resolveSort, sortComics } from "./sort";
 import { makeComic } from "./test-fixtures";
 
 const ids = (list: { id: string }[]) => list.map((c) => c.id);
@@ -128,5 +128,47 @@ describe("NATURAL_DIR", () => {
     expect(NATURAL_DIR.rating).toBe("desc");
     expect(NATURAL_DIR.series).toBe("asc");
     expect(NATURAL_DIR.manual).toBe("asc");
+  });
+});
+
+describe("parseSortPref", () => {
+  it("reads a stored field + direction", () => {
+    expect(parseSortPref('{"field":"series","dir":"desc"}')).toEqual({ field: "series", dir: "desc" });
+  });
+
+  it.each([null, "", "not json", '{"field":"nope","dir":"asc"}', '{"field":"series"}'])(
+    "treats %j as nothing remembered",
+    (raw) => expect(parseSortPref(raw)).toBeNull(),
+  );
+});
+
+describe("resolveSort", () => {
+  const none = { sort: null, dir: null };
+  const saved = { field: "series" as const, dir: "desc" as const };
+
+  it("falls back to the board default with nothing in the URL or storage", () => {
+    expect(resolveSort(none, null, "coverDate")).toEqual({ field: "coverDate", dir: "desc" });
+  });
+
+  it("uses the remembered sort when the URL names none", () => {
+    expect(resolveSort(none, saved, "coverDate")).toEqual(saved);
+  });
+
+  it("lets a URL sort win over the remembered one, at its natural direction", () => {
+    expect(resolveSort({ sort: "rating", dir: null }, saved, "coverDate")).toEqual({
+      field: "rating",
+      dir: "desc",
+    });
+  });
+
+  it("applies a lone URL direction to the remembered field", () => {
+    expect(resolveSort({ sort: null, dir: "asc" }, saved, "coverDate")).toEqual({
+      field: "series",
+      dir: "asc",
+    });
+  });
+
+  it("ignores junk in the URL", () => {
+    expect(resolveSort({ sort: "bogus", dir: "sideways" }, saved, "coverDate")).toEqual(saved);
   });
 });

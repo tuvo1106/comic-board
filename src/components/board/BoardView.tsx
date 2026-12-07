@@ -35,6 +35,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
   // (drag) order.
   const { field: sortField, dir: sortDir, setSort } = useSort(
     boardId ? "manual" : "coverDate",
+    boardId ?? "all",
   );
   const { data: comics, isLoading, isError, error } = useComics(boardId ?? null);
   const [columns, setColumns] = useColumns();

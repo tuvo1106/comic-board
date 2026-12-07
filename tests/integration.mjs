@@ -48,6 +48,7 @@ import { metadataAutofill } from "./integration/features/metadata-autofill.mjs";
 import { statsPage } from "./integration/features/stats.mjs";
 import { autoUpscaleOnUpload, upscaleCover } from "./integration/features/upscale.mjs";
 import { colorMatch } from "./integration/features/color-match.mjs";
+import { stickySort } from "./integration/features/sticky-sort.mjs";
 
 await buildAndSeed();
 const server = startServer();
@@ -81,6 +82,7 @@ try {
   await searchAutocomplete(ctx, { N });
   await dateRangeFilter(ctx);
   await colorMatch(ctx);
+  await stickySort(ctx);
   await metadataAutofill(ctx);
   await upscaleCover(ctx);
   await autoUpscaleOnUpload(ctx);

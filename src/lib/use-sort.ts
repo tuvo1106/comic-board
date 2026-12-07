@@ -1,8 +1,8 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useMemo } from "react";
-import { NATURAL_DIR, isSortDir, isSortField, type SortDir, type SortField } from "./sort";
+import { useCallback, useMemo, useSyncExternalStore } from "react";
+import { NATURAL_DIR, parseSortPref, resolveSort, type SortDir, type SortField } from "./sort";
 
 export interface SortState {
   field: SortField;
@@ -11,32 +11,67 @@ export interface SortState {
   setSort: (field: SortField) => void;
 }
 
+const EVENT = "comic-board:sort-change";
+
+function subscribe(cb: () => void): () => void {
+  window.addEventListener(EVENT, cb);
+  window.addEventListener("storage", cb);
+  return () => {
+    window.removeEventListener(EVENT, cb);
+    window.removeEventListener("storage", cb);
+  };
+}
+
+function read(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 /**
- * Sort field + direction, backed by the URL (`?sort=` / `?dir=`) so it's
- * shareable and pairs with filters. Absent `sort` = the caller's `defaultField`
- * (My Comics → cover date, custom boards → manual); absent `dir` = the field's
- * natural direction. Both are omitted from the URL when at their defaults.
+ * Sort field + direction. The URL (`?sort=` / `?dir=`) wins so links are
+ * shareable; without it, each board falls back to the sort last chosen on it
+ * (remembered per browser, keyed by `boardKey`), then to `defaultField`
+ * (My Comics → cover date, custom boards → manual). See `resolveSort`.
  */
-export function useSort(defaultField: SortField): SortState {
+export function useSort(defaultField: SortField, boardKey: string): SortState {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const storageKey = `comic-board:sort:${boardKey}`;
 
-  const field = useMemo<SortField>(() => {
-    const v = searchParams.get("sort");
-    return isSortField(v) ? v : defaultField;
-  }, [searchParams, defaultField]);
+  const raw = useSyncExternalStore(
+    subscribe,
+    () => read(storageKey),
+    () => null,
+  );
 
-  const dir = useMemo<SortDir>(() => {
-    const v = searchParams.get("dir");
-    return isSortDir(v) ? v : NATURAL_DIR[field];
-  }, [searchParams, field]);
+  const { field, dir } = useMemo(
+    () =>
+      resolveSort(
+        { sort: searchParams.get("sort"), dir: searchParams.get("dir") },
+        parseSortPref(raw),
+        defaultField,
+      ),
+    [searchParams, raw, defaultField],
+  );
 
   const setSort = useCallback(
     (next: SortField) => {
       const nextDir: SortDir =
         next === field ? (dir === "asc" ? "desc" : "asc") : NATURAL_DIR[next];
 
+      try {
+        localStorage.setItem(storageKey, JSON.stringify({ field: next, dir: nextDir }));
+      } catch {
+        /* ignore */
+      }
+      window.dispatchEvent(new Event(EVENT));
+
+      // Omitted at the defaults; the remembered sort written above then
+      // resolves to the same thing, so the URL stays clean.
       const params = new URLSearchParams(searchParams.toString());
       if (next === defaultField) params.delete("sort");
       else params.set("sort", next);
@@ -46,7 +81,7 @@ export function useSort(defaultField: SortField): SortState {
       const qs = params.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
-    [router, pathname, searchParams, field, dir, defaultField],
+    [router, pathname, searchParams, field, dir, defaultField, storageKey],
   );
 
   return { field, dir, setSort };
