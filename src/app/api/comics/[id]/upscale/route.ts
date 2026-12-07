@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { authed, badRequest, notFound, ok } from "@/lib/api";
-import { describeStored, processUpload, readStored } from "@/lib/images";
+import { describeStored } from "@/lib/images";
 import { acceptUpscale, discardUpscale, getComic, isCoverReferenced } from "@/db/queries";
-import { getUpscaler, isUpscaleScale, upscaleTarget } from "@/lib/upscale";
+import { isUpscaleScale } from "@/lib/upscale";
+import { produceUpscale } from "@/lib/upscale/apply";
 import { storage } from "@/lib/storage";
 import { logger } from "@/lib/logger";
 
@@ -39,36 +40,9 @@ export async function POST(req: Request, { params }: Params) {
     const raw = Number(new URL(req.url).searchParams.get("scale") ?? "2");
     if (!isUpscaleScale(raw)) return badRequest("Scale must be 2 or 4");
 
-    // Already at (or past) the ceiling: there is nothing to gain, and it isn't
-    // free to find out. `local.ts` always runs the model at its native 4x, so a
-    // 2400px cover would have the binary produce a ~9600px PNG — hundreds of MB,
-    // very likely past TIMEOUT_MS — purely to be resampled straight back to 2400.
-    const target = upscaleTarget(comic.width, comic.height, raw);
-    if (target.width <= comic.width) {
-      return badRequest("This cover is already at the maximum size");
-    }
-
-    const upscaler = getUpscaler(); // throws UpscaleError(501) when unconfigured
-    const source = await readStored(storage.keyFromUrl(comic.imageUrl));
-
-    const started = Date.now();
-    const enlarged = await upscaler.run(source, raw);
-    // Store through the normal pipeline so the candidate has a real thumbnail
-    // and blur placeholder — accepting it then needs no extra processing. The
-    // width ceiling is raised to the upscale's target (otherwise the default
-    // 1600px cap would resample the enlargement straight back away) but no
-    // further, so every cover converges on a consistent maximum.
-    const image = await processUpload(enlarged, { maxWidth: target.width });
-
-    logger.info("upscale preview", {
-      tag: "upscale",
-      comicId: id,
-      backend: upscaler.id,
-      scale: raw,
-      from: `${comic.width}x${comic.height}`,
-      to: `${image.width}x${image.height}`,
-      ms: Date.now() - started,
-    });
+    const produced = await produceUpscale(comic, raw);
+    if (!produced) return badRequest("This cover is already at the maximum size");
+    const { image, label } = produced;
 
     return ok({
       imagePath: image.imagePath,
@@ -76,7 +50,7 @@ export async function POST(req: Request, { params }: Params) {
       width: image.width,
       height: image.height,
       scale: raw,
-      label: upscaler.label,
+      label,
       from: { width: comic.width, height: comic.height },
     });
   });

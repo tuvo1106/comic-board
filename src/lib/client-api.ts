@@ -9,6 +9,7 @@ import {
 import { signOut } from "./auth-client";
 import type { BoardDTO, ComicDTO, MetaDTO } from "./types";
 import type { MetadataCandidate, MetadataDetail, ProviderId } from "./metadata/types";
+import { UPSCALE_ERROR_HEADER } from "./upscale/types";
 
 // ---------------------------------------------------------------------------
 // Low-level fetch
@@ -241,6 +242,7 @@ function patchComicInLists(qc: QueryClient, updated: ComicDTO) {
 
 export interface UploadArgs {
   file: File;
+  upscale?: boolean;
   meta: {
     series: string;
     issueNumber?: string | null;
@@ -257,13 +259,28 @@ export interface UploadArgs {
   };
 }
 
+/** A failed auto-upscale isn't thrown: the cover itself still saved. */
+export interface CoverSaved {
+  comic: ComicDTO;
+  upscaleError: string | null;
+}
+
+async function coverSaved(res: Response): Promise<CoverSaved> {
+  const header = res.headers.get(UPSCALE_ERROR_HEADER);
+  return {
+    comic: (await res.json()) as ComicDTO,
+    upscaleError: header ? decodeURIComponent(header) : null,
+  };
+}
+
 export function useUploadComic() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ file, meta }: UploadArgs) => {
+    mutationFn: async ({ file, meta, upscale }: UploadArgs) => {
       const form = new FormData();
       form.append("file", file);
       form.append("meta", JSON.stringify(meta));
+      if (upscale) form.append("upscale", "1");
       const res = await fetch("/api/comics", { method: "POST", body: form });
       if (res.status === 401 && typeof window !== "undefined") {
         await redirectToLogin();
@@ -273,7 +290,7 @@ export function useUploadComic() {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error ?? "Upload failed");
       }
-      return (await res.json()) as ComicDTO;
+      return coverSaved(res);
     },
     onSuccess: () => invalidateComicWorld(qc),
   });
@@ -282,9 +299,10 @@ export function useUploadComic() {
 export function useReplaceCover() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async ({ id, file }: { id: string; file: File }) => {
+    mutationFn: async ({ id, file, upscale }: { id: string; file: File; upscale?: boolean }) => {
       const form = new FormData();
       form.append("file", file);
+      if (upscale) form.append("upscale", "1");
       const res = await fetch(`/api/comics/${id}/cover`, { method: "PUT", body: form });
       if (res.status === 401 && typeof window !== "undefined") {
         await redirectToLogin();
@@ -294,9 +312,9 @@ export function useReplaceCover() {
         const body = await res.json().catch(() => ({}));
         throw new Error(body?.error ?? "Replace failed");
       }
-      return (await res.json()) as ComicDTO;
+      return coverSaved(res);
     },
-    onSuccess: (updated) => {
+    onSuccess: ({ comic: updated }) => {
       // No meta/board change to invalidate.
       qc.setQueryData(keys.comic(updated.id), updated);
       patchComicInLists(qc, updated);

@@ -4,6 +4,19 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-07 — Upscale covers as they're added
+
+- **An "Upscale" checkbox in the Add and Replace cover dialogs**, on by
+  default, remembered per browser, and shown only when an upscaler is
+  configured. When it's ticked, the server upscales the cover (4×, capped at
+  `MAX_UPSCALE_WIDTH`) right after saving it and commits the result. The
+  original is kept, so Revert works the same as after a manual upscale.
+- It's best-effort. The cover is saved first. If the upscale then fails, the
+  response still returns the comic and carries the reason in an
+  `X-Upscale-Error` header, and the dialog shows that reason as a toast.
+- The upscale logic moved into `lib/upscale/apply.ts` (`produceUpscale`), and
+  the preview route now calls it too, so the two paths can't drift apart.
+
 ## 2026-12-05 — Wanted comics: the board shows everything by default
 
 - **The default view is now all comics, owned and wanted together.** The
