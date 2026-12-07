@@ -19,11 +19,13 @@ export function SortSelector({
   if (bySimilarity) {
     return (
       <span
+        role="status"
         title="Remove the colour match to choose a sort"
         className="inline-flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted opacity-70"
       >
         <span>Sort:</span>
         <span className="text-fg">Similarity</span>
+        <span className="sr-only">. Remove the colour match to choose a sort.</span>
       </span>
     );
   }
