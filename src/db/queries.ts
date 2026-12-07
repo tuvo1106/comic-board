@@ -5,6 +5,7 @@ import { positionAfterMax } from "@/lib/positions";
 import { coverDir, storage } from "@/lib/storage";
 import type { BoardDTO, ComicDTO, MetaDTO } from "@/lib/types";
 import type { ProcessedImage } from "@/lib/images";
+import type { Palette } from "@/lib/palette";
 import { db } from "./client";
 import {
   artists,
@@ -193,6 +194,7 @@ function rowToDTO(
     width: row.width,
     height: row.height,
     upscaled: row.originalImagePath != null,
+    palette: row.palette ?? null,
     position: row.position,
     createdAt: row.createdAt,
     authors: names.authors,
@@ -342,6 +344,7 @@ export function createComic(input: CreateComicInput): ComicDTO {
         blurDataUrl: input.image.blurDataUrl,
         width: input.image.width,
         height: input.image.height,
+        palette: input.image.palette,
         position,
         createdAt: now,
       })
@@ -532,6 +535,7 @@ export async function replaceComicCover(
         blurDataUrl: image.blurDataUrl,
         width: image.width,
         height: image.height,
+        palette: image.palette,
         // Deliberately cleared: the kept original belonged to the replaced cover.
         // Left set, Revert would restore it and delete the image just uploaded.
         originalImagePath: null,
@@ -589,6 +593,7 @@ export async function acceptUpscale(
         blurDataUrl: image.blurDataUrl,
         width: image.width,
         height: image.height,
+        palette: image.palette,
         originalImagePath: row.originalImagePath ?? row.imagePath,
       })
       .where(eq(comics.id, id))
@@ -611,7 +616,9 @@ export async function acceptUpscale(
 export async function revertUpscale(
   userId: string,
   id: string,
-  readSize: (key: string) => Promise<{ width: number; height: number; blurDataUrl: string }>,
+  readSize: (
+    key: string,
+  ) => Promise<{ width: number; height: number; blurDataUrl: string; palette: Palette }>,
 ): Promise<ComicDTO | null> {
   const row = db
     .select({ imagePath: comics.imagePath, originalImagePath: comics.originalImagePath })
@@ -631,6 +638,7 @@ export async function revertUpscale(
         blurDataUrl: meta.blurDataUrl,
         width: meta.width,
         height: meta.height,
+        palette: meta.palette,
         originalImagePath: null,
       })
       .where(eq(comics.id, id))
@@ -952,4 +960,29 @@ function getComicTx(tx: DBOrTx, id: string): ComicDTO | null {
   const row = tx.select().from(comics).where(eq(comics.id, id)).get();
   if (!row) return null;
   return toDTO(row, loadRelations(tx, [id]));
+}
+
+/**
+ * Fill in `palette` for comics processed before palettes existed, one at a
+ * time from the thumbnail. A cover that can't be read is skipped and retried
+ * next start. Returns how many were filled.
+ */
+export async function backfillPalettes(read: (key: string) => Promise<Palette>): Promise<number> {
+  const rows = db
+    .select({ id: comics.id, thumbPath: comics.thumbPath })
+    .from(comics)
+    .where(isNull(comics.palette))
+    .all();
+  let filled = 0;
+  for (const row of rows) {
+    const palette = await read(row.thumbPath).catch(() => null);
+    if (!palette) continue;
+    // Guarded on the thumb so a cover replaced mid-backfill keeps its own palette.
+    db.update(comics)
+      .set({ palette })
+      .where(and(eq(comics.id, row.id), eq(comics.thumbPath, row.thumbPath)))
+      .run();
+    filled++;
+  }
+  return filled;
 }

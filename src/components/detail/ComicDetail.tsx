@@ -26,6 +26,7 @@ import { CoverViewer } from "@/components/detail/CoverViewer";
 import { ReplaceCoverDialog } from "@/components/detail/ReplaceCoverDialog";
 import { UpscaleDialog } from "@/components/detail/UpscaleDialog";
 import { MAX_UPSCALE_WIDTH } from "@/lib/upscale/types";
+import { labToCss } from "@/lib/palette";
 import {
   Check,
   ChevronLeft,
@@ -457,6 +458,27 @@ export function ComicDetail({ id, asModal }: Props) {
               <Field label="Boards">
                 <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={close} />
               </Field>
+              {comic.palette && comic.palette.length > 0 && (
+                <Field label="Colors">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-5 w-28 overflow-hidden rounded-md ring-1 ring-border">
+                      {comic.palette.map((c, i) => (
+                        <span key={i} style={{ background: labToCss(c), flexGrow: c[3] }} />
+                      ))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        close();
+                        router.push(`/?like=${encodeURIComponent(id)}`);
+                      }}
+                      className="text-sm text-muted underline underline-offset-2 transition hover:text-fg"
+                    >
+                      Find similar
+                    </button>
+                  </div>
+                </Field>
+              )}
 
               {comic.upscaled && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

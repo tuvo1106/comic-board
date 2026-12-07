@@ -7,6 +7,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 import { user } from "./auth-schema";
+import type { Palette } from "@/lib/palette";
 
 /**
  * Indexes below are added per query, not per column. The join tables
@@ -53,6 +54,9 @@ export const comics = sqliteTable("comics", {
   notes: text("notes"),
   // NOT NULL DEFAULT false: pre-existing rows read as owned without a backfill.
   wanted: integer("wanted", { mode: "boolean" }).notNull().default(false),
+  // Dominant colours of the live cover. Null until computed — new covers get it
+  // on processing, older ones from the startup backfill (`backfillPalettes`).
+  palette: text("palette", { mode: "json" }).$type<Palette>(),
 }, (t) => [
   // `listComics` — the app's hottest read: user's comics in board order
   // (WHERE user_id = ? AND deleted_at IS NULL ORDER BY position). Ordering

@@ -1,7 +1,7 @@
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db, sqlite } from "./client";
 import * as q from "./queries";
 import { newId } from "@/lib/ids";
@@ -18,6 +18,7 @@ function fakeImage(): ProcessedImage {
     blurDataUrl: "data:,",
     width: 660,
     height: 1014,
+    palette: [[50, 0, 0, 1]],
   };
 }
 
@@ -369,6 +370,32 @@ describe("replaceComicCover", () => {
   });
 });
 
+describe("palettes", () => {
+  it("are stored with a new cover and returned on the DTO", () => {
+    expect(makeComic(userA).palette).toEqual([[50, 0, 0, 1]]);
+  });
+
+  it("backfill fills only comics missing one, reading their thumbnail", async () => {
+    const done = makeComic(userA);
+    const pending = makeComic(userA);
+    sqlite.prepare("UPDATE comics SET palette = NULL WHERE id = ?").run(pending.id);
+
+    const read = vi.fn(async () => [[20, 10, -30, 1]] as [number, number, number, number][]);
+    expect(await q.backfillPalettes(read)).toBe(1);
+    expect(read).toHaveBeenCalledWith(`covers/${pending.id}/thumb.webp`);
+    expect(q.getComic(userA, pending.id)!.palette).toEqual([[20, 10, -30, 1]]);
+    expect(q.getComic(userA, done.id)!.palette).toEqual([[50, 0, 0, 1]]);
+    expect(await q.backfillPalettes(read)).toBe(0);
+  });
+
+  it("backfill skips a cover it can't read rather than failing the pass", async () => {
+    const c = makeComic(userA);
+    sqlite.prepare("UPDATE comics SET palette = NULL WHERE id = ?").run(c.id);
+    expect(await q.backfillPalettes(async () => Promise.reject(new Error("gone")))).toBe(0);
+    expect(q.getComic(userA, c.id)!.palette).toBeNull();
+  });
+});
+
 describe("upscale accept / revert", () => {
   // revertUpscale re-reads the restored file's dimensions rather than storing
   // them twice; in tests there's no real file, so stub that read.
@@ -376,6 +403,7 @@ describe("upscale accept / revert", () => {
     width: w,
     height: h,
     blurDataUrl: "data:,restored",
+    palette: [[50, 0, 0, 1]] as [number, number, number, number][],
   });
 
   it("accepting keeps the replaced cover so it can be restored", async () => {

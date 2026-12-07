@@ -1,4 +1,5 @@
 import { RATING_UNRATED, ratingBucket } from "./stats";
+import { SIMILAR_THRESHOLD, paletteDistance, type Palette } from "./palette";
 import type { ComicDTO, MetaDTO } from "./types";
 
 export interface Filters {
@@ -15,6 +16,13 @@ export interface Filters {
   status: string[];
   dateFrom: string | null; // yyyy-mm-dd (inclusive)
   dateTo: string | null; // yyyy-mm-dd (inclusive)
+  /** Comic id whose cover colours to match. */
+  like: string | null;
+}
+
+/** What `applyFilters` needs beyond the URL state: the `like` comic's palette. */
+export interface FilterContext {
+  likePalette?: Palette | null;
 }
 
 export const STATUS_OWNED = "owned";
@@ -31,6 +39,7 @@ export const EMPTY_FILTERS: Filters = {
   status: [],
   dateFrom: null,
   dateTo: null,
+  like: null,
 };
 
 export function statusOf(c: ComicDTO): string {
@@ -66,7 +75,8 @@ export function filtersActive(f: Filters): boolean {
     f.ratings.length > 0 ||
     !statusIsAll(f.status) ||
     f.dateFrom !== null ||
-    f.dateTo !== null
+    f.dateTo !== null ||
+    f.like !== null
   );
 }
 
@@ -77,7 +87,8 @@ export type ChipRemoval =
       value: string;
     }
   | { type: "date"; field: "dateFrom" | "dateTo" }
-  | { type: "status" };
+  | { type: "status" }
+  | { type: "like" };
 
 /** A single active-filter chip, carrying its facet so shared values read unambiguously. */
 export interface ActiveChip {
@@ -85,6 +96,8 @@ export interface ActiveChip {
   facet: string;
   label: string;
   remove: ChipRemoval;
+  /** The `like` comic's palette, drawn as swatches on its chip. */
+  palette?: Palette;
 }
 
 // Facet → its display prefix and the array key `toggle` acts on, in chip order.
@@ -103,9 +116,24 @@ const FACET_CHIPS: {
   { key: "ratings", facet: "Rating", prefix: "r", format: ratingLabel },
 ];
 
-/** `q` is excluded: it has its own search UI. */
-export function activeChips(f: Filters): ActiveChip[] {
+/**
+ * `q` is excluded: it has its own search UI. `like` names the comic it matches,
+ * which the URL doesn't carry.
+ */
+export function activeChips(
+  f: Filters,
+  like?: { label: string; palette: Palette | null } | null,
+): ActiveChip[] {
   const chips: ActiveChip[] = [];
+  if (f.like) {
+    chips.push({
+      key: "like",
+      facet: "Colors like",
+      label: like?.label ?? "a removed cover",
+      remove: { type: "like" },
+      palette: like?.palette ?? undefined,
+    });
+  }
   for (const { key, facet, prefix, format } of FACET_CHIPS) {
     for (const value of f[key]) {
       chips.push({
@@ -143,6 +171,7 @@ export function countActive(f: Filters): number {
     (statusIsAll(f.status) ? 0 : 1) +
     (f.dateFrom ? 1 : 0) +
     (f.dateTo ? 1 : 0) +
+    (f.like ? 1 : 0) +
     (f.q.trim() ? 1 : 0)
   );
 }
@@ -167,7 +196,11 @@ export interface BoardFacets extends MetaDTO {
  * respects every other active filter but ignores its own selections, so a
  * selected facet still offers its alternatives.
  */
-export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacets {
+export function computeFacets(
+  comics: ComicDTO[],
+  filters?: Filters,
+  ctx: FilterContext = {},
+): BoardFacets {
   const tally = (source: ComicDTO[], pick: (c: ComicDTO) => string[]) => {
     const m = new Map<string, number>();
     for (const c of source) {
@@ -180,7 +213,7 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
       .sort((a, b) => a.value.localeCompare(b.value));
   };
   const scoped = (facet: keyof Filters) =>
-    filters ? applyFilters(comics, { ...filters, [facet]: [] }) : comics;
+    filters ? applyFilters(comics, { ...filters, [facet]: [] }, ctx) : comics;
 
   // Numeric order (highest first, Unrated last), not the name facets' alphabetical sort.
   const ratingCounts = new Map<string, number>();
@@ -221,8 +254,13 @@ export function computeFacets(comics: ComicDTO[], filters?: Filters): BoardFacet
   };
 }
 
-export function applyFilters(comics: ComicDTO[], f: Filters): ComicDTO[] {
+/**
+ * With `like` set but no `ctx.likePalette` (still loading, or the cover has no
+ * palette yet) colour matching is skipped rather than hiding everything.
+ */
+export function applyFilters(comics: ComicDTO[], f: Filters, ctx: FilterContext = {}): ComicDTO[] {
   const q = f.q.trim().toLowerCase();
+  const likePalette = f.like ? ctx.likePalette : null;
   return comics.filter((c) => {
     if (q) {
       // issueNumber is intentionally excluded: it's a short numeric token, so a
@@ -253,6 +291,8 @@ export function applyFilters(comics: ComicDTO[], f: Filters): ComicDTO[] {
 
     if (f.dateFrom && (!c.coverDate || c.coverDate < f.dateFrom)) return false;
     if (f.dateTo && (!c.coverDate || c.coverDate > f.dateTo)) return false;
+    if (likePalette && (!c.palette || paletteDistance(likePalette, c.palette) > SIMILAR_THRESHOLD))
+      return false;
     return true;
   });
 }
@@ -278,6 +318,7 @@ export function filtersFromParams(params: URLSearchParams): Filters {
     status: statusFromParams(params),
     dateFrom: params.get("from"),
     dateTo: params.get("to"),
+    like: params.get("like"),
   };
 }
 
@@ -300,6 +341,7 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
     "status",
     "from",
     "to",
+    "like",
   ].forEach((k) => p.delete(k));
   const appendAll = (key: string, values: string[]) => {
     for (const v of values) p.append(key, v);
@@ -315,5 +357,6 @@ export function filtersToParams(f: Filters, base?: URLSearchParams): URLSearchPa
   if (!statusIsAll(f.status)) appendAll("status", f.status);
   if (f.dateFrom) p.set("from", f.dateFrom);
   if (f.dateTo) p.set("to", f.dateTo);
+  if (f.like) p.set("like", f.like);
   return p;
 }

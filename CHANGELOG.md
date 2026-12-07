@@ -4,6 +4,26 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-07 — Find covers with a similar colour palette (experimental)
+
+- **"Similar colors" on a card's menu, and "Find similar" in the detail view**,
+  narrow the board to covers with a similar colour palette, closest first. The
+  match is a `?like=<id>` filter with its own pill showing the reference
+  cover's swatches. While it's active, the chosen sort and drag-reorder are set
+  aside.
+- **Palettes are computed once and stored.** Each cover gets 5 dominant
+  colours (k-means in CIE Lab on a 48px sample, about 5–12ms) when it's
+  processed: on upload, replace, upscale and revert. Existing covers are filled
+  in from their thumbnails by a non-blocking pass at server start
+  (`backfillPalettes`). New migration: `0009_palette` adds a nullable
+  `comics.palette` column.
+- **Similarity** is a symmetric, weighted nearest-colour ΔE (`paletteDistance`)
+  with a fixed cutoff, `SIMILAR_THRESHOLD = 11`. The first cutoff, 14, was
+  tuned by eye on the 25 seed covers but was far too loose on a real
+  ~1,500-cover collection: the typical cover got ~120 matches. At 11 the
+  typical cover gets ~18. A cover in the big cluster of dark covers can still
+  get 100+, which the closest-first ranking keeps usable.
+
 ## 2026-12-07 — Variant covers credit their artist
 
 - **Using a variant cover adds the artist named in its title to Artists.** For

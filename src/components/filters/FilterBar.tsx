@@ -14,6 +14,8 @@ import {
   statusIsAll,
 } from "@/lib/filters";
 import type { ComicDTO } from "@/lib/types";
+import { labToCss } from "@/lib/palette";
+import { comicTitle, useLikeComic } from "@/lib/use-like-comic";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { BottomSheet } from "@/components/ui/BottomSheet";
@@ -32,7 +34,11 @@ interface Props {
 
 export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
   const { filters, update, clear, toggle } = useFilters();
-  const meta = useMemo(() => computeFacets(boardComics, filters), [boardComics, filters]);
+  const likePalette = useLikeComic(filters.like)?.palette ?? null;
+  const meta = useMemo(
+    () => computeFacets(boardComics, filters, { likePalette }),
+    [boardComics, filters, likePalette],
+  );
   const active = filtersActive(filters);
   const n = countActive(filters);
   const renamePublisher = useRenamePublisher();
@@ -203,7 +209,8 @@ export function FilterBar({ boardComics, visibleComics, trailing }: Props) {
 
 function ActiveChips() {
   const { filters, toggle, update } = useFilters();
-  const chips = activeChips(filters);
+  const like = useLikeComic(filters.like);
+  const chips = activeChips(filters, like && { label: comicTitle(like), palette: like.palette });
 
   if (chips.length === 0) return null;
 
@@ -222,11 +229,19 @@ function ActiveChips() {
               const r = c.remove;
               if (r.type === "toggle") toggle(r.key, r.value);
               else if (r.type === "date") update({ [r.field]: null });
+              else if (r.type === "like") update({ like: null });
               else update({ status: [] });
             }}
             className="inline-flex items-center gap-1 rounded-full bg-accent/15 px-2.5 py-1 text-xs font-medium text-fg ring-1 ring-accent/30 transition hover:bg-accent/25"
           >
             <span className="font-normal text-muted">{c.facet}:</span>
+            {c.palette && (
+              <span className="flex overflow-hidden rounded-full ring-1 ring-border">
+                {c.palette.map((p, i) => (
+                  <span key={i} className="h-3 w-2" style={{ background: labToCss(p) }} />
+                ))}
+              </span>
+            )}
             {c.label}
             <X className="h-3 w-3 text-muted" />
           </motion.button>

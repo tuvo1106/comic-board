@@ -30,6 +30,7 @@ async function makeComicWithCover(userId: string, over: Partial<q.CreateComicInp
     blurDataUrl: "data:,",
     width: 8,
     height: 12,
+    palette: [],
   };
   await storage.put(image.imagePath, buf);
   return q.createComic({
@@ -65,6 +66,7 @@ async function replaceCoverWithNewImage(userId: string, comicId: string) {
     blurDataUrl: "data:,",
     width: 10,
     height: 15,
+    palette: [],
   };
   await storage.put(image.imagePath, buf);
   await q.replaceComicCover(userId, comicId, image);

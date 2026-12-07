@@ -47,6 +47,7 @@ import { dateRangeFilter } from "./integration/features/date-filter.mjs";
 import { metadataAutofill } from "./integration/features/metadata-autofill.mjs";
 import { statsPage } from "./integration/features/stats.mjs";
 import { autoUpscaleOnUpload, upscaleCover } from "./integration/features/upscale.mjs";
+import { colorMatch } from "./integration/features/color-match.mjs";
 
 await buildAndSeed();
 const server = startServer();
@@ -79,6 +80,7 @@ try {
   await boardTabsAndReorder(ctx);
   await searchAutocomplete(ctx, { N });
   await dateRangeFilter(ctx);
+  await colorMatch(ctx);
   await metadataAutofill(ctx);
   await upscaleCover(ctx);
   await autoUpscaleOnUpload(ctx);
