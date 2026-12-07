@@ -10,6 +10,7 @@ import { signOut } from "./auth-client";
 import type { BoardDTO, ComicDTO, MetaDTO } from "./types";
 import type { MetadataCandidate, MetadataDetail, ProviderId } from "./metadata/types";
 import { UPSCALE_ERROR_HEADER } from "./upscale/types";
+import { forgetBoardSort } from "./use-sort";
 
 // ---------------------------------------------------------------------------
 // Low-level fetch
@@ -435,7 +436,8 @@ export function useDeleteBoard() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => jsonFetch(`/api/boards/${id}`, { method: "DELETE" }),
-    onSuccess: () => {
+    onSuccess: (_data, id) => {
+      forgetBoardSort(id);
       qc.invalidateQueries({ queryKey: keys.boards });
       qc.invalidateQueries({ queryKey: ["comics"] });
     },
