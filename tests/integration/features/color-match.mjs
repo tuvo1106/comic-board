@@ -1,4 +1,6 @@
-import { BASE } from "../env.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { BASE, DATA_DIR } from "../env.mjs";
 
 /**
  * Colour matching: every cover carries a palette, and `?like=<id>` narrows the
@@ -45,4 +47,36 @@ export async function colorMatch({ p, ck, sleep, apiJson }) {
   ck((await p.evaluate(() => location.search)) === before, "and clicking one leaves the url alone");
   await (await p.$$("button[aria-label='Grid view']"))[0].click();
   await sleep(300);
+
+  // A colour match would hide a newly added cover, so adding one clears it.
+  const png = path.join(DATA_DIR, "color-match-upload.png");
+  fs.writeFileSync(
+    png,
+    Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+      "base64",
+    ),
+  );
+  const clickText = (t) =>
+    p.evaluate((t) => [...document.querySelectorAll("button")].find((b) => b.textContent.trim() === t)?.click(), t);
+  await clickText("Add");
+  await sleep(500);
+  await clickText("Upload image");
+  await sleep(300);
+  await (await p.$("[role=dialog] input[type='file']")).uploadFile(png);
+  await sleep(600);
+  const series = await p.evaluateHandle(() =>
+    [...document.querySelectorAll("label")]
+      .find((l) => l.textContent.trim().startsWith("Series"))
+      ?.parentElement.querySelector("input"),
+  );
+  await series.type("Color Match Upload");
+  await clickText("Save cover");
+  const cleared = await p
+    .waitForFunction(() => !new URLSearchParams(location.search).has("like"), { timeout: 30000 })
+    .then(() => true, () => false);
+  ck(cleared, "adding a comic during a colour match clears the match");
+  const added = (await apiJson("/api/comics")).find((c) => c.series === "Color Match Upload");
+  if (added) await p.evaluate((id) => fetch(`/api/comics/${id}`, { method: "DELETE" }), added.id);
+  ck(!!added, "and the comic was saved");
 }
