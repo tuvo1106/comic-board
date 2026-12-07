@@ -149,6 +149,21 @@ export function ComicDetail({ id, asModal }: Props) {
     else router.push("/");
   }, [asModal, router]);
 
+  /**
+   * Close and go somewhere else. In the modal, `router.back()` resolves after a
+   * `router.push` issued straight after it and undoes it, so push only once the
+   * back navigation has landed.
+   */
+  const leaveTo = useCallback(
+    (href: string) => {
+      coverView.close();
+      if (!asModal) return router.push(href);
+      window.addEventListener("popstate", () => router.push(href), { once: true });
+      router.back();
+    },
+    [asModal, router],
+  );
+
   const searchParams = useSearchParams();
   const { prev, next } = navOrder.neighbors(id);
   const goto = useCallback(
@@ -456,7 +471,7 @@ export function ComicDetail({ id, asModal }: Props) {
                 </Field>
               )}
               <Field label="Boards">
-                <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={close} />
+                <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={leaveTo} />
               </Field>
               {comic.palette && comic.palette.length > 0 && (
                 <Field label="Colors">
@@ -468,10 +483,7 @@ export function ComicDetail({ id, asModal }: Props) {
                     </span>
                     <button
                       type="button"
-                      onClick={() => {
-                        close();
-                        router.push(`/?like=${encodeURIComponent(id)}`);
-                      }}
+                      onClick={() => leaveTo(`/?like=${encodeURIComponent(id)}`)}
                       className="text-sm text-muted underline underline-offset-2 transition hover:text-fg"
                     >
                       Find similar
@@ -641,10 +653,9 @@ function BoardsField({
 }: {
   comicId: string;
   boardIds: string[];
-  onOpenBoard: () => void;
+  onOpenBoard: (href: string) => void;
 }) {
   const { data: boards } = useBoards();
-  const router = useRouter();
   const memberOf = (boards ?? []).filter((b) => boardIds.includes(b.id));
 
   return (
@@ -652,10 +663,7 @@ function BoardsField({
       {memberOf.map((b) => (
         <button
           key={b.id}
-          onClick={() => {
-            onOpenBoard();
-            router.push(`/board/${b.id}`);
-          }}
+          onClick={() => onOpenBoard(`/board/${b.id}`)}
           className="rounded-full bg-accent/15 px-2.5 py-1 text-sm text-fg ring-1 ring-accent/30 transition hover:bg-accent/25"
         >
           {b.name}
