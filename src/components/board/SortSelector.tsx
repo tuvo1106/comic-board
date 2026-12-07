@@ -8,11 +8,27 @@ export function SortSelector({
   field,
   dir,
   onSelect,
+  bySimilarity = false,
 }: {
   field: SortField;
   dir: SortDir;
   onSelect: (field: SortField) => void;
+  /** A colour match is active, which ranks the board itself — show that, inert. */
+  bySimilarity?: boolean;
 }) {
+  if (bySimilarity) {
+    return (
+      <span
+        role="status"
+        title="Remove the colour match to choose a sort"
+        className="inline-flex cursor-default items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-muted opacity-70"
+      >
+        <span>Sort:</span>
+        <span className="text-fg">Similarity</span>
+        <span className="sr-only">. Remove the colour match to choose a sort.</span>
+      </span>
+    );
+  }
   const DirArrow = dir === "asc" ? ArrowUp : ArrowDown;
   return (
     <Menu

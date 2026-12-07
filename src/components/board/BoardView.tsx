@@ -14,7 +14,7 @@ import { useSort } from "@/lib/use-sort";
 import { useView } from "@/lib/use-view";
 import { sortComics } from "@/lib/sort";
 import { rankBySimilarity } from "@/lib/palette";
-import { useLikeComic } from "@/lib/use-like-comic";
+import { useLikeState } from "@/lib/use-like-comic";
 import type { ComicDTO } from "@/lib/types";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { Masonry } from "./Masonry";
@@ -61,7 +61,11 @@ export function BoardView({ boardId }: { boardId?: string }) {
 
   // The search input and its debounce live in CollectionChrome; only the committed `filters.q` arrives here.
 
-  const likePalette = useLikeComic(filters.like)?.palette ?? null;
+  const like = useLikeState(filters.like);
+  const likePalette = like.comic?.palette ?? null;
+  // Inert while the reference is still loading too, so a click in that window
+  // can't save a sort the user never sees applied.
+  const bySimilarity = likePalette !== null || like.loading;
   // A colour match is ranked by closeness; the chosen sort applies otherwise.
   const filtered = useMemo(() => {
     if (!comics) return [];
@@ -94,7 +98,12 @@ export function BoardView({ boardId }: { boardId?: string }) {
               {/* List view sorts via its column headers, so the dropdown is grid-only. */}
               {view === "grid" && (
                 <>
-                  <SortSelector field={sortField} dir={sortDir} onSelect={setSort} />
+                  <SortSelector
+                    field={sortField}
+                    dir={sortDir}
+                    onSelect={setSort}
+                    bySimilarity={bySimilarity}
+                  />
                   <ColumnSelector value={columns} onChange={setColumns} />
                 </>
               )}
@@ -136,13 +145,14 @@ export function BoardView({ boardId }: { boardId?: string }) {
               sortField={sortField}
               sortDir={sortDir}
               onSort={setSort}
+              bySimilarity={bySimilarity}
             />
           ) : (
             <Masonry
               comics={filtered}
               columns={columns}
               stagger={!isFiltering}
-              draggable={sortField === "manual" && !likePalette}
+              draggable={sortField === "manual" && !bySimilarity}
               onReorder={onReorder}
               onOpen={openComic}
               renderMenu={(c: ComicDTO) => (

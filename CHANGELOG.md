@@ -4,6 +4,20 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-07 — Fixed: filters wouldn't clear in production builds
+
+- **Removing a filter (its pill or its dropdown) now works after opening the
+  board from a link that already has filters.** In production builds, a hard
+  load of `/` with a query string made every later filter change on that page
+  a silent no-op. `/` is now rendered per request (`force-dynamic`), like the
+  board pages, which never had the bug. Root cause in `ENGINEERING_NOTES.md`.
+- **Adding a comic clears an active colour match**, which would otherwise
+  almost always hide the cover you just added.
+- **The sort controls say when a colour match is ranking the board.** Grid view
+  shows an inert "Sort: Similarity" label. List view's headers have no active
+  arrow and are `aria-disabled`, but stay focusable so keyboard users still
+  reach the explanation.
+
 ## 2026-12-07 — Find covers with a similar colour palette (experimental)
 
 - **"Similar colors" on a card's menu, and "Find similar" in the detail view**,

@@ -3,6 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBoards, useUploadComic } from "@/lib/client-api";
+import { useFilters } from "@/lib/use-filters";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { MetadataForm, EMPTY_FORM, type ComicFormValue } from "@/components/forms/MetadataForm";
@@ -30,6 +31,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   const { data: boards } = useBoards();
   const upload = useUploadComic();
   const autoUpscale = useAutoUpscaleChoice();
+  const { filters, update } = useFilters();
   const { toast } = useToast();
 
   const [mode, setMode] = useState<Mode>("search");
@@ -182,6 +184,8 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
       const isLast = index >= files.length - 1;
       if (isLast) {
         toast(files.length > 1 ? `Uploaded ${files.length} covers` : "Cover uploaded", "success");
+        // A colour match would almost always hide what was just added.
+        if (filters.like) update({ like: null });
         close();
       } else {
         // Advance, carrying series / publisher / authors / artists / wanted /

@@ -129,6 +129,30 @@ width) was three lines; noticing was the whole job.
 
 ## Bugs
 
+### Filters that wouldn't clear: a static `/` and a hard-loaded query (2026-12-07)
+
+**In production builds, removing a filter did nothing. The pill stayed and the
+URL kept its query.** It only reproduced when `/` had been hard-loaded with a
+query string, for example a shared `/?publisher=DC` link or the E2E suite's
+`p.goto`. From then on, every search-only `router.replace` or `router.push` on
+that page was silently dropped. Dev mode, custom boards and Stats were all
+fine, which is why it went unnoticed and why it first looked like a flaky
+test.
+
+Narrowing it down: a temporary log showed `setFilters` computing the right
+target, so the app code wasn't at fault. Driving `window.next.router` directly
+then showed that *any* query change on `/` was ignored after a hard load with
+a query, but worked after a soft navigation to `/`, and worked on
+`/board/[id]`. The build output gave the difference away: `/` was the only
+collection page prerendered as static (`○`); the board pages render per
+request (`ƒ`). Fix: `export const dynamic = "force-dynamic"` on
+`(collection)/page.tsx`. That costs a per-request render of a shell with no
+data, which is negligible here.
+
+Lesson: when a navigation bug only shows up in `next start`, compare the
+route's static-vs-dynamic marker in the build output before suspecting your
+own code.
+
 ### SQLITE_BUSY at build: the busy timeout that didn't apply (2026-12-04)
 
 CI's `next build` failed once with `SQLITE_BUSY: database is locked` while
