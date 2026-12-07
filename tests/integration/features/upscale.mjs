@@ -255,3 +255,32 @@ export async function upscaleCover({ p, ck, sleep, apiJson }) {
   await clickByText("Discard");
   await sleep(600);
 }
+
+/**
+ * The `upscale` flag on upload: the cover is committed already upscaled, and
+ * the original is still kept so Revert works the same as after the dialog.
+ */
+export async function autoUpscaleOnUpload({ p, ck, apiJson }) {
+  const PNG =
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+  const up = await p.evaluate(async (b64) => {
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const form = new FormData();
+    form.append("file", new File([bytes], "t.png", { type: "image/png" }));
+    form.append("meta", JSON.stringify({ series: "Auto Upscaled" }));
+    form.append("upscale", "1");
+    const r = await fetch("/api/comics", { method: "POST", body: form });
+    return { status: r.status, body: await r.json(), error: r.headers.get("x-upscale-error") };
+  }, PNG);
+  ck(up.status === 201 && !up.error, `upload with upscale succeeds (status ${up.status})`);
+  ck(up.body.upscaled && up.body.width > 1, `and lands upscaled (${up.body.width}x${up.body.height})`);
+
+  const reverted = await p.evaluate(
+    (id) => fetch(`/api/comics/${id}/upscale/revert`, { method: "POST" }).then((r) => r.json()),
+    up.body.id,
+  );
+  ck(!reverted.upscaled && reverted.width === 1, "and the kept original reverts like a manual upscale");
+
+  await p.evaluate((id) => fetch(`/api/comics/${id}`, { method: "DELETE" }), up.body.id);
+  ck(!(await apiJson("/api/comics")).some((c) => c.id === up.body.id), "cleanup: test comic removed");
+}

@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { MetadataForm, EMPTY_FORM, type ComicFormValue } from "@/components/forms/MetadataForm";
 import { MetadataSearch } from "@/components/upload/MetadataSearch";
+import { AutoUpscaleToggle, useAutoUpscaleChoice } from "@/components/upload/AutoUpscaleToggle";
 import type { MetadataDetail } from "@/lib/metadata/types";
 import { Check, Search, Upload } from "@/components/ui/icons";
 
@@ -27,6 +28,7 @@ const MAX_BYTES = 15 * 1024 * 1024;
 export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   const { data: boards } = useBoards();
   const upload = useUploadComic();
+  const autoUpscale = useAutoUpscaleChoice();
   const { toast } = useToast();
 
   const [mode, setMode] = useState<Mode>("search");
@@ -148,8 +150,9 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     const file = files[index];
     if (!file || !form.series.trim()) return;
     try {
-      await upload.mutateAsync({
+      const { upscaleError } = await upload.mutateAsync({
         file,
+        upscale: autoUpscale.enabled,
         meta: {
           series: form.series.trim(),
           issueNumber: form.issueNumber.trim() || null,
@@ -164,6 +167,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
           boardIds: selectedBoards,
         },
       });
+      if (upscaleError) toast(`Cover saved, but upscaling failed: ${upscaleError}`, "error");
       const isLast = index >= files.length - 1;
       if (isLast) {
         toast(files.length > 1 ? `Uploaded ${files.length} covers` : "Cover uploaded", "success");
@@ -230,6 +234,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
                   <img src={previewSrc} alt="Preview" className="h-auto w-full object-contain" />
                 </div>
                 <ReplaceImageButton onFile={replaceCurrentFile} />
+                <AutoUpscaleToggle choice={autoUpscale} className="justify-center" />
                 </>
               ) : (
                 <Dropzone {...dropzoneProps} compact />
@@ -309,7 +314,9 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
                 className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-fg transition hover:brightness-110 disabled:opacity-50"
               >
                 {upload.isPending
-                  ? "Uploading…"
+                  ? autoUpscale.enabled
+                    ? "Uploading & upscaling…"
+                    : "Uploading…"
                   : index >= files.length - 1
                     ? "Save cover"
                     : "Save & next"}

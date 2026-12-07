@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Dialog } from "@/components/ui/Dialog";
 import { MetadataSearch } from "@/components/upload/MetadataSearch";
+import { AutoUpscaleToggle, useAutoUpscaleChoice } from "@/components/upload/AutoUpscaleToggle";
 import { EMPTY_FORM } from "@/components/forms/MetadataForm";
 import { useReplaceCover } from "@/lib/client-api";
 import { useToast } from "@/components/ui/toast";
@@ -26,6 +27,7 @@ interface Props {
  */
 export function ReplaceCoverDialog({ comic, open, onClose }: Props) {
   const replace = useReplaceCover();
+  const autoUpscale = useAutoUpscaleChoice();
   const { toast } = useToast();
   const [mode, setMode] = useState<Mode>("upload");
   const [dragOver, setDragOver] = useState(false);
@@ -37,8 +39,13 @@ export function ReplaceCoverDialog({ comic, open, onClose }: Props) {
     if (!ACCEPT.includes(file.type)) return toast(`${file.name}: unsupported type`, "error");
     if (file.size > MAX_BYTES) return toast(`${file.name}: exceeds 15MB`, "error");
     try {
-      await replace.mutateAsync({ id: comic.id, file });
-      toast("Cover replaced", "success");
+      const { upscaleError } = await replace.mutateAsync({
+        id: comic.id,
+        file,
+        upscale: autoUpscale.enabled,
+      });
+      if (upscaleError) toast(`Cover replaced, but upscaling failed: ${upscaleError}`, "error");
+      else toast("Cover replaced", "success");
       onClose();
     } catch (e) {
       toast((e as Error).message, "error");
@@ -98,7 +105,13 @@ export function ReplaceCoverDialog({ comic, open, onClose }: Props) {
           <MetadataSearch value={seed} onApply={() => {}} onUseCover={doReplace} autoFocus />
         )}
 
-        {replace.isPending && <p className="text-center text-sm text-muted">Replacing cover…</p>}
+        <AutoUpscaleToggle choice={autoUpscale} />
+
+        {replace.isPending && (
+          <p className="text-center text-sm text-muted">
+            {autoUpscale.enabled ? "Replacing and upscaling cover…" : "Replacing cover…"}
+          </p>
+        )}
       </div>
     </Dialog>
   );

@@ -66,3 +66,6 @@ export class UpscaleError extends Error {
     this.name = "UpscaleError";
   }
 }
+
+/** Carries a failed auto-upscale's message, so upload/replace routes keep returning a plain `ComicDTO`. */
+export const UPSCALE_ERROR_HEADER = "X-Upscale-Error";

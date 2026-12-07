@@ -2,13 +2,18 @@ import { authed, badRequest, notFound, ok } from "@/lib/api";
 import { processUpload } from "@/lib/images";
 import { getComic, replaceComicCover } from "@/db/queries";
 import { coverDir, storage } from "@/lib/storage";
+import { autoUpscale, upscaleErrorHeaders, wantsAutoUpscale } from "@/lib/upscale/apply";
 
 export const runtime = "nodejs";
+
+// The optional auto-upscale can take seconds.
+export const maxDuration = 120;
 
 type Params = { params: Promise<{ id: string }> };
 
 /**
- * PUT /api/comics/:id/cover — replace the cover image (multipart: `file`).
+ * PUT /api/comics/:id/cover — replace the cover image (multipart: `file`, and
+ * `upscale: "1"` to upscale it right after saving).
  * Metadata and board memberships are untouched. Processes into a new folder and
  * repoints the comic, deleting the old image (see `replaceComicCover`).
  */
@@ -40,6 +45,8 @@ export async function PUT(req: Request, { params }: Params) {
       await storage.deletePrefix(coverDir(image.imagePath)).catch(() => {});
       return notFound("Comic not found");
     }
-    return ok(updated);
+    if (!wantsAutoUpscale(form)) return ok(updated);
+    const result = await autoUpscale(userId, updated);
+    return ok(result.comic, { headers: upscaleErrorHeaders(result.error) });
   });
 }

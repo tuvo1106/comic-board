@@ -560,12 +560,14 @@ export async function replaceComicCover(
  * folder *is* the backup. `originalImagePath` is written only if it's still
  * null, so upscaling an already-upscaled cover still reverts to the true
  * original rather than to a generated intermediate. Returns null if the comic
- * isn't owned by the user.
+ * isn't owned by the user, or if `ifImagePath` is given and the comic's cover
+ * is no longer that image (replaced while the upscale ran).
  */
 export async function acceptUpscale(
   userId: string,
   id: string,
   image: ProcessedImage,
+  { ifImagePath }: { ifImagePath?: string } = {},
 ): Promise<ComicDTO | null> {
   const row = db
     .select({ imagePath: comics.imagePath, originalImagePath: comics.originalImagePath })
@@ -573,6 +575,7 @@ export async function acceptUpscale(
     .where(and(eq(comics.id, id), eq(comics.userId, userId), notDeleted()))
     .get();
   if (!row) return null;
+  if (ifImagePath !== undefined && row.imagePath !== ifImagePath) return null;
 
   // On a repeat upscale the outgoing image is a generated intermediate that
   // nothing else will ever collect (revert and the sweeps don't reach it).

@@ -440,6 +440,24 @@ describe("upscale accept / revert", () => {
     expect(await dirExists(trueOriginal)).toBe(false);
   });
 
+  // An auto-upscale that finishes after the cover was replaced must not put the
+  // replaced image back over the new one.
+  it("refuses an upscale whose source cover has since been replaced", async () => {
+    const comic = makeComic(userA);
+    const source = `covers/${comic.id}/full.webp`;
+    const replacement = await withFile({ ...fakeImage(), width: 900, height: 1400 });
+    await q.replaceComicCover(userA, comic.id, replacement);
+
+    const late = { ...fakeImage(), width: 2400, height: 3640 };
+    expect(await q.acceptUpscale(userA, comic.id, late, { ifImagePath: source })).toBeNull();
+    expect(q.getComic(userA, comic.id)!.imageUrl).toContain(replacement.id);
+
+    const current = await q.acceptUpscale(userA, comic.id, late, {
+      ifImagePath: replacement.imagePath,
+    });
+    expect(current!.imageUrl).toContain(late.id);
+  });
+
   // Regression: a repeat upscale leaked the first generated cover.
   it("upscaling twice deletes the superseded generated cover", async () => {
     const comic = makeComic(userA);
