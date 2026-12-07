@@ -26,6 +26,7 @@ import { CoverViewer } from "@/components/detail/CoverViewer";
 import { ReplaceCoverDialog } from "@/components/detail/ReplaceCoverDialog";
 import { UpscaleDialog } from "@/components/detail/UpscaleDialog";
 import { MAX_UPSCALE_WIDTH } from "@/lib/upscale/types";
+import { labToCss } from "@/lib/palette";
 import {
   Check,
   ChevronLeft,
@@ -147,6 +148,21 @@ export function ComicDetail({ id, asModal }: Props) {
     if (asModal) router.back();
     else router.push("/");
   }, [asModal, router]);
+
+  /**
+   * Close and go somewhere else. In the modal, `router.back()` resolves after a
+   * `router.push` issued straight after it and undoes it, so push only once the
+   * back navigation has landed.
+   */
+  const leaveTo = useCallback(
+    (href: string) => {
+      coverView.close();
+      if (!asModal) return router.push(href);
+      window.addEventListener("popstate", () => router.push(href), { once: true });
+      router.back();
+    },
+    [asModal, router],
+  );
 
   const searchParams = useSearchParams();
   const { prev, next } = navOrder.neighbors(id);
@@ -455,8 +471,26 @@ export function ComicDetail({ id, asModal }: Props) {
                 </Field>
               )}
               <Field label="Boards">
-                <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={close} />
+                <BoardsField comicId={id} boardIds={comic.boardIds} onOpenBoard={leaveTo} />
               </Field>
+              {comic.palette && comic.palette.length > 0 && (
+                <Field label="Colors">
+                  <div className="flex items-center gap-3">
+                    <span className="flex h-5 w-28 overflow-hidden rounded-md ring-1 ring-border">
+                      {comic.palette.map((c, i) => (
+                        <span key={i} style={{ background: labToCss(c), flexGrow: c[3] }} />
+                      ))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => leaveTo(`/?like=${encodeURIComponent(id)}`)}
+                      className="text-sm text-muted underline underline-offset-2 transition hover:text-fg"
+                    >
+                      Find similar
+                    </button>
+                  </div>
+                </Field>
+              )}
 
               {comic.upscaled && (
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -619,10 +653,9 @@ function BoardsField({
 }: {
   comicId: string;
   boardIds: string[];
-  onOpenBoard: () => void;
+  onOpenBoard: (href: string) => void;
 }) {
   const { data: boards } = useBoards();
-  const router = useRouter();
   const memberOf = (boards ?? []).filter((b) => boardIds.includes(b.id));
 
   return (
@@ -630,10 +663,7 @@ function BoardsField({
       {memberOf.map((b) => (
         <button
           key={b.id}
-          onClick={() => {
-            onOpenBoard();
-            router.push(`/board/${b.id}`);
-          }}
+          onClick={() => onOpenBoard(`/board/${b.id}`)}
           className="rounded-full bg-accent/15 px-2.5 py-1 text-sm text-fg ring-1 ring-accent/30 transition hover:bg-accent/25"
         >
           {b.name}

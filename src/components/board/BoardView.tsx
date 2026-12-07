@@ -13,6 +13,8 @@ import { computeMasonry } from "./masonry-layout";
 import { useSort } from "@/lib/use-sort";
 import { useView } from "@/lib/use-view";
 import { sortComics } from "@/lib/sort";
+import { rankBySimilarity } from "@/lib/palette";
+import { useLikeComic } from "@/lib/use-like-comic";
 import type { ComicDTO } from "@/lib/types";
 import { FilterBar } from "@/components/filters/FilterBar";
 import { Masonry } from "./Masonry";
@@ -59,10 +61,15 @@ export function BoardView({ boardId }: { boardId?: string }) {
 
   // The search input and its debounce live in CollectionChrome; only the committed `filters.q` arrives here.
 
-  const filtered = useMemo(
-    () => (comics ? sortComics(applyFilters(comics, filters), sortField, sortDir) : []),
-    [comics, filters, sortField, sortDir],
-  );
+  const likePalette = useLikeComic(filters.like)?.palette ?? null;
+  // A colour match is ranked by closeness; the chosen sort applies otherwise.
+  const filtered = useMemo(() => {
+    if (!comics) return [];
+    const matched = applyFilters(comics, filters, { likePalette });
+    return likePalette
+      ? rankBySimilarity(matched, likePalette)
+      : sortComics(matched, sortField, sortDir);
+  }, [comics, filters, likePalette, sortField, sortDir]);
   const isFiltering = filtersActive(filters);
 
   const openComic = (c: ComicDTO) => {
@@ -110,7 +117,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
             // Clear resets to the owned-only default, which would still hide these.
             reveal={
               !statusIsAll(filters.status) &&
-              applyFilters(comics, { ...filters, status: [] }).length > 0
+              applyFilters(comics, { ...filters, status: [] }, { likePalette }).length > 0
                 ? {
                     label: statusHidesWanted(filters.status) ? "Show wanted" : "Show owned",
                     onClick: () => update({ status: [] }),
@@ -135,7 +142,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
               comics={filtered}
               columns={columns}
               stagger={!isFiltering}
-              draggable={sortField === "manual"}
+              draggable={sortField === "manual" && !likePalette}
               onReorder={onReorder}
               onOpen={openComic}
               renderMenu={(c: ComicDTO) => (

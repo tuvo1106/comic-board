@@ -1,3 +1,5 @@
+import type { Palette } from "./palette";
+
 export interface ComicDTO {
   id: string;
   series: string;
@@ -14,6 +16,8 @@ export interface ComicDTO {
   height: number;
   /** True once an upscale has been accepted — the pre-upscale cover is kept and can be restored. */
   upscaled: boolean;
+  /** Dominant colours; null until the startup backfill reaches an older cover. */
+  palette: Palette | null;
   position: number; // ordering on My Comics
   createdAt: number;
   authors: string[];

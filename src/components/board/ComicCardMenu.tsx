@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import { useDeleteComic, useRemoveFromBoard, useRestoreComic } from "@/lib/client-api";
+import { useFilters } from "@/lib/use-filters";
 import type { ComicDTO } from "@/lib/types";
 import { useToast } from "@/components/ui/toast";
 import { Dialog } from "@/components/ui/Dialog";
 import { Menu, MenuItem } from "@/components/ui/Menu";
 import { BoardMembershipList } from "@/components/board/BoardMembershipList";
-import { MoreHorizontal, Trash, X } from "@/components/ui/icons";
+import { MoreHorizontal, PaletteIcon, Trash, X } from "@/components/ui/icons";
 
 interface Props {
   comic: ComicDTO;
@@ -21,6 +22,7 @@ export function ComicCardMenu({ comic, currentBoardId }: Props) {
   const restoreComic = useRestoreComic();
   const { toast } = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const { update } = useFilters();
 
   const removeFromCurrentBoard = async (boardId: string) => {
     try {
@@ -75,6 +77,17 @@ export function ComicCardMenu({ comic, currentBoardId }: Props) {
 
             <div className="my-1 h-px bg-border" />
 
+            {comic.palette && (
+              <MenuItem
+                icon={<PaletteIcon className="h-4 w-4" />}
+                onClick={() => {
+                  update({ like: comic.id });
+                  close();
+                }}
+              >
+                Similar colors
+              </MenuItem>
+            )}
             {currentBoardId && comic.boardIds.includes(currentBoardId) && (
               <MenuItem
                 icon={<X className="h-4 w-4" />}

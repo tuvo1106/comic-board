@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Palette } from "./palette";
 import {
   EMPTY_FILTERS,
   activeChips,
@@ -284,5 +285,38 @@ describe("status (owned / wanted)", () => {
       { value: "wanted", label: "Wanted", count: 1 },
     ]);
     expect(computeFacets(comics, f({ status: ["owned"] })).publishers).toEqual([]);
+  });
+});
+
+describe("like (colour match)", () => {
+  const red: Palette = [[53, 80, 67, 1]];
+  const comics = [
+    makeComic({ id: "ref", palette: red }),
+    makeComic({ id: "near", palette: [[50, 75, 62, 1]] }),
+    makeComic({ id: "blue", palette: [[32, 79, -108, 1]] }),
+    makeComic({ id: "pending", palette: null }),
+  ];
+  const f: Filters = { ...EMPTY_FILTERS, like: "ref" };
+
+  it("keeps only covers within the similarity threshold", () => {
+    expect(applyFilters(comics, f, { likePalette: red }).map((c) => c.id)).toEqual(["ref", "near"]);
+  });
+
+  it("filters nothing until the reference palette is known", () => {
+    expect(applyFilters(comics, f)).toHaveLength(4);
+  });
+
+  it("round-trips through the URL and counts as an active filter", () => {
+    const params = filtersToParams(f);
+    expect(params.get("like")).toBe("ref");
+    expect(filtersFromParams(params).like).toBe("ref");
+    expect(filtersActive(f)).toBe(true);
+    expect(countActive(f)).toBe(1);
+  });
+
+  it("gets a chip named after the matched comic", () => {
+    const [chip] = activeChips(f, { label: "Batman #1", palette: red });
+    expect(chip).toMatchObject({ facet: "Colors like", label: "Batman #1", remove: { type: "like" } });
+    expect(chip.palette).toBe(red);
   });
 });

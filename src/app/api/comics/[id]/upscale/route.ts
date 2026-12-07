@@ -83,6 +83,7 @@ export async function PUT(req: Request, { params }: Params) {
       blurDataUrl: meta.blurDataUrl,
       width: meta.width,
       height: meta.height,
+      palette: meta.palette,
     });
     if (!updated) return notFound("Comic not found");
     logger.info("upscale accepted", { tag: "upscale", comicId: id, imagePath });

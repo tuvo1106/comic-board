@@ -19,6 +19,7 @@ export function makeComic(over: Partial<ComicDTO> = {}): ComicDTO {
     width: 660,
     height: 1014,
     upscaled: false,
+    palette: null,
     position: seq,
     createdAt: seq,
     authors: [],
