@@ -51,8 +51,13 @@ export async function autoUpscale(
     const produced = await produceUpscale(comic, AUTO_UPSCALE_SCALE);
     if (!produced) return { comic, error: null };
     candidate = produced.image;
-    const updated = await acceptUpscale(userId, comic.id, candidate);
-    if (!updated) throw new Error("Comic not found");
+    const updated = await acceptUpscale(userId, comic.id, candidate, {
+      ifImagePath: storage.keyFromUrl(comic.imageUrl),
+    });
+    if (!updated) {
+      await storage.deletePrefix(coverDir(candidate.imagePath)).catch(() => {});
+      return { comic, error: "The cover changed or was deleted while upscaling" };
+    }
     return { comic: updated, error: null };
   } catch (e) {
     if (candidate) await storage.deletePrefix(coverDir(candidate.imagePath)).catch(() => {});
