@@ -9,6 +9,7 @@ import { MetadataForm, EMPTY_FORM, type ComicFormValue } from "@/components/form
 import { MetadataSearch } from "@/components/upload/MetadataSearch";
 import { AutoUpscaleToggle, useAutoUpscaleChoice } from "@/components/upload/AutoUpscaleToggle";
 import type { MetadataDetail } from "@/lib/metadata/types";
+import { variantArtist } from "@/lib/metadata/variant-artist";
 import { Check, Search, Upload } from "@/components/ui/icons";
 
 interface Props {
@@ -43,6 +44,9 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
   // Only a provider cover may be discarded by "I'll add my own image"; a file
   // the user chose themselves must survive it. See `useDetailsOnly`.
   const [coverFromProvider, setCoverFromProvider] = useState(false);
+  // The artist the last-used variant cover added, so picking a different
+  // variant swaps it out rather than piling credits up.
+  const [variantCredit, setVariantCredit] = useState<string | null>(null);
   const [selectedBoards, setSelectedBoards] = useState<string[]>([]);
   const [dragOver, setDragOver] = useState(false);
 
@@ -54,6 +58,7 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     setForm(EMPTY_FORM);
     setFromProvider(false);
     setCoverFromProvider(false);
+    setVariantCredit(null);
     setSelectedBoards(defaultBoardId ? [defaultBoardId] : []);
   }, [defaultBoardId]);
 
@@ -127,9 +132,15 @@ export function UploadModal({ open, onClose, defaultBoardId }: Props) {
     }));
   };
 
-  const applyCover = (file: File) => {
+  const applyCover = (file: File, label: string) => {
     setFiles((fs) => (fs.length === 0 ? [file] : fs.map((f, i) => (i === index ? file : f))));
     setCoverFromProvider(true);
+    const artist = variantArtist(label);
+    setForm((f) => {
+      const kept = f.artists.filter((a) => a !== variantCredit);
+      return { ...f, artists: artist && !kept.includes(artist) ? [...kept, artist] : kept };
+    });
+    setVariantCredit(artist);
     setStep("details");
   };
 

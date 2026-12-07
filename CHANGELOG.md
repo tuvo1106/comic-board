@@ -4,6 +4,17 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-07 — Variant covers credit their artist
+
+- **Using a variant cover adds the artist named in its title to Artists.** For
+  example, "Alex Maleev Variant" adds Alex Maleev. If you then use a different
+  variant, its artist replaces the first one instead of being added alongside.
+  `variantArtist` is deliberately conservative and only accepts a label that
+  reduces to two to four capitalised words. Labels like "Second Printing" and
+  "1:25 Ratio", and store exclusives, add nothing, since a wrong credit is
+  worse than none. This applies to the Add dialog only. Replace cover still
+  changes just the image.
+
 ## 2026-12-07 — Upscale covers as they're added
 
 - **An "Upscale" checkbox in the Add and Replace cover dialogs**, on by
