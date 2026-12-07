@@ -25,8 +25,8 @@ interface Props {
   value: ComicFormValue;
   /** Prefill the form fields from a chosen record. */
   onApply: (detail: MetadataDetail) => void;
-  /** Commit a provider cover as the comic image. */
-  onUseCover: (file: File) => void;
+  /** Commit a provider cover as the comic image. `label` is e.g. "Alex Maleev Variant". */
+  onUseCover: (file: File, label: string) => void;
   /**
    * Take the record's details and move on without a provider image, so the user
    * can supply their own. Metron's variant coverage is community-contributed and
@@ -232,7 +232,9 @@ export function MetadataSearch({ value, onApply, onUseCover, onUseDetails, autoF
           coverError={coverError}
           onSelect={setCoverIdx}
           onBack={() => setPicked(null)}
-          onUse={() => cover && onUseCover(cover.file)}
+          onUse={() =>
+            cover && onUseCover(cover.file, (picked.covers[coverIdx] ?? picked.covers[0]).label)
+          }
           onUseDetails={onUseDetails}
         />
       ) : (
