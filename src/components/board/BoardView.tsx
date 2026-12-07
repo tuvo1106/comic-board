@@ -94,7 +94,12 @@ export function BoardView({ boardId }: { boardId?: string }) {
               {/* List view sorts via its column headers, so the dropdown is grid-only. */}
               {view === "grid" && (
                 <>
-                  <SortSelector field={sortField} dir={sortDir} onSelect={setSort} />
+                  <SortSelector
+                    field={sortField}
+                    dir={sortDir}
+                    onSelect={setSort}
+                    bySimilarity={!!likePalette}
+                  />
                   <ColumnSelector value={columns} onChange={setColumns} />
                 </>
               )}
@@ -136,6 +141,7 @@ export function BoardView({ boardId }: { boardId?: string }) {
               sortField={sortField}
               sortDir={sortDir}
               onSort={setSort}
+              bySimilarity={!!likePalette}
             />
           ) : (
             <Masonry

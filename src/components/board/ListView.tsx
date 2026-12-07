@@ -21,10 +21,20 @@ interface Props {
   sortField: SortField;
   sortDir: SortDir;
   onSort: (field: SortField) => void;
+  /** A colour match is ranking the rows; the column headers can't re-sort them. */
+  bySimilarity?: boolean;
 }
 
 /** Every row stays mounted (unlike the virtualized grid); shift-click range-select depends on it. */
-export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, onSort }: Props) {
+export function ListView({
+  comics,
+  currentBoardId,
+  onOpen,
+  sortField,
+  sortDir,
+  onSort,
+  bySimilarity = false,
+}: Props) {
   const { data: meta } = useMeta();
   const suggestions = {
     authors: (meta?.authors ?? []).map((a) => a.value),
@@ -33,7 +43,7 @@ export function ListView({ comics, currentBoardId, onOpen, sortField, sortDir, o
     publishers: (meta?.publishers ?? []).map((p) => p.value),
   };
 
-  const sortProps = { active: sortField, dir: sortDir, onSort };
+  const sortProps = { active: bySimilarity ? null : sortField, dir: sortDir, onSort, disabled: bySimilarity };
 
   // State, not derived from props, so selection survives a row's own edits;
   // `selected` below prunes ids no longer in `comics`.
@@ -216,28 +226,31 @@ function SortHeader({
   active,
   dir,
   onSort,
+  disabled,
 }: {
   field: SortField;
   label: string;
-  active: SortField;
+  active: SortField | null;
   dir: SortDir;
   onSort: (field: SortField) => void;
+  disabled: boolean;
 }) {
   const isActive = active === field;
   const Arrow = dir === "asc" ? ArrowUp : ArrowDown;
   return (
     <button
       onClick={() => onSort(field)}
-      className={`group inline-flex items-center gap-1 truncate text-left uppercase tracking-wide transition hover:text-fg ${
+      disabled={disabled}
+      className={`group inline-flex items-center gap-1 truncate text-left uppercase tracking-wide transition enabled:hover:text-fg disabled:cursor-default ${
         isActive ? "text-fg" : ""
       }`}
-      title={`Sort by ${label}`}
+      title={disabled ? "Sorted by colour similarity" : `Sort by ${label}`}
     >
       <span className="truncate">{label}</span>
       {isActive ? (
         <Arrow className="h-3 w-3 shrink-0" />
       ) : (
-        <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-0 transition group-hover:opacity-40" />
+        <ChevronsUpDown className="h-3 w-3 shrink-0 opacity-0 transition group-enabled:group-hover:opacity-40" />
       )}
     </button>
   );
