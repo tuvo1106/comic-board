@@ -228,6 +228,71 @@ export async function statsPage({ p, ck, sleep, apiJson, coverCount }) {
     `and the highlight moves back to My Comics (got ${backHighlight})`,
   );
 
+  // Owned / Owned + wanted scope. Mark one comic wanted, check both scopes and
+  // their drill-through links, then put it back so later features see the
+  // collection unchanged.
+  const all = await apiJson("/api/comics");
+  const target = all[0];
+  const setWanted = (id, wanted) =>
+    p.evaluate(
+      (cid, w) =>
+        fetch(`/api/comics/${cid}`, {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ wanted: w }),
+        }).then((r) => r.ok),
+      id,
+      wanted,
+    );
+  ck(await setWanted(target.id, true), "marked a comic as wanted for the scope checks");
+  const scope = () =>
+    p.evaluate(() => {
+      const card = [...document.querySelectorAll("main > div > section:first-of-type > div")]
+        .map((el) => [...el.querySelectorAll("p")].map((x) => x.textContent.trim()))
+        .find(([, label]) => label === "Covers");
+      const buttons = [...document.querySelectorAll("main [role='group'] button")];
+      return {
+        covers: card ? Number(card[0]) : null,
+        pressed: buttons.find((b) => b.getAttribute("aria-pressed") === "true")?.textContent.trim(),
+        labels: buttons.map((b) => b.textContent.trim()),
+        barHref: document.querySelector("main a[href^='/?']")?.getAttribute("href") ?? null,
+      };
+    });
+
+  await p.goto(`${BASE}/stats`, { waitUntil: "networkidle0" });
+  await sleep(800);
+  const owned = await scope();
+  ck(
+    owned.labels.join("|") === "Owned|Owned + wanted" && owned.pressed === "Owned",
+    `the scope toggle shows, defaulting to Owned (${owned.labels.join("|")}; pressed ${owned.pressed})`,
+  );
+  ck(owned.covers === all.length - 1, `Owned leaves the wanted comic out (${owned.covers} of ${all.length})`);
+  ck(
+    new URLSearchParams(owned.barHref?.slice(2)).getAll("status").join() === "owned",
+    `Owned bars drill through to owned only (${owned.barHref})`,
+  );
+
+  await p.evaluate(() =>
+    [...document.querySelectorAll("main [role='group'] button")]
+      .find((b) => b.textContent.trim() === "Owned + wanted")
+      .click(),
+  );
+  await sleep(800);
+  const both = await scope();
+  ck(new URL(p.url()).searchParams.get("wanted") === "1", `the scope is kept in the URL (${p.url()})`);
+  ck(both.pressed === "Owned + wanted", "and the toggle reflects it");
+  ck(both.covers === all.length, `Owned + wanted counts every comic (${both.covers} of ${all.length})`);
+  ck(
+    !new URLSearchParams(both.barHref?.slice(2)).has("status"),
+    `its bars drill through to the whole collection (${both.barHref})`,
+  );
+
+  await p.goto(`${BASE}/stats?wanted=1`, { waitUntil: "networkidle0" });
+  await sleep(800);
+  ck((await scope()).covers === all.length, "a reload with ?wanted=1 keeps the wider scope");
+
+  ck(await setWanted(target.id, false), "restored the comic to owned");
+
   // The wordmark still works as a secondary way out.
   await p.goto(`${BASE}/stats`, { waitUntil: "networkidle0" });
   await sleep(900);

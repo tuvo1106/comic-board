@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useComics } from "@/lib/client-api";
 import { EMPTY_FILTERS, STATUS_OWNED, filtersToParams, type Filters } from "@/lib/filters";
 import {
@@ -16,8 +17,25 @@ import { BarList, Histogram, Panel, StatCard, YearChart, type BarRow } from "./c
 /** Bars drill through via `filtersToParams` so they can't drift from the URL contract the board parses. */
 export function StatsView() {
   const { data: all, isLoading, isError, error } = useComics(null);
-  // Owned only. `boardHref` adds status=owned so drill-through counts match.
-  const comics = useMemo(() => all?.filter((c) => !c.wanted), [all]);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const includeWanted = searchParams.get("wanted") === "1";
+  // `boardHref` scopes drill-through the same way, so a bar's count matches the board it opens.
+  const comics = useMemo(
+    () => (includeWanted ? all : all?.filter((c) => !c.wanted)),
+    [all, includeWanted],
+  );
+  const wantedCount = useMemo(() => all?.filter((c) => c.wanted).length ?? 0, [all]);
+
+  const setIncludeWanted = (on: boolean) => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (on) params.set("wanted", "1");
+    else params.delete("wanted");
+    const qs = params.toString();
+    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  };
+  const boardHref = (patch: Partial<Filters>) => boardHrefFor(patch, includeWanted);
 
   const stats = useMemo(() => computeStats(comics ?? []), [comics]);
 
@@ -25,10 +43,18 @@ export function StatsView() {
     <>
       {/* Header, tabs, search and upload live in the layout (CollectionChrome). */}
       <main className="mx-auto max-w-[1800px] px-5 py-6">
-        <h1 className="text-xl font-bold tracking-tight">Stats</h1>
-        <p className="mt-0.5 text-sm text-muted">
-          Your whole collection at a glance. Click any bar to see those covers.
-        </p>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight">Stats</h1>
+            <p className="mt-0.5 text-sm text-muted">
+              {includeWanted ? "Your collection and wanted list" : "Your collection"} at a glance.
+              Click any bar to see those covers.
+            </p>
+          </div>
+          {wantedCount > 0 && (
+            <ScopeToggle includeWanted={includeWanted} onChange={setIncludeWanted} />
+          )}
+        </div>
 
         {isLoading && <StatsSkeleton />}
         {isError && (
@@ -130,10 +156,30 @@ export function StatsView() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              <Leaderboard title="Top series" rows={stats.topSeries} filter="series" />
-              <Leaderboard title="Top cover artists" rows={stats.topArtists} filter="artists" />
-              <Leaderboard title="Top authors" rows={stats.topAuthors} filter="authors" />
-              <Leaderboard title="Top characters" rows={stats.topCharacters} filter="characters" />
+              <Leaderboard
+                title="Top series"
+                rows={stats.topSeries}
+                filter="series"
+                href={boardHref}
+              />
+              <Leaderboard
+                title="Top cover artists"
+                rows={stats.topArtists}
+                filter="artists"
+                href={boardHref}
+              />
+              <Leaderboard
+                title="Top authors"
+                rows={stats.topAuthors}
+                filter="authors"
+                href={boardHref}
+              />
+              <Leaderboard
+                title="Top characters"
+                rows={stats.topCharacters}
+                filter="characters"
+                href={boardHref}
+              />
             </div>
           </div>
         )}
@@ -143,25 +189,62 @@ export function StatsView() {
 }
 
 /** A board URL for one filter — routed through the same serializer the board parses. */
-function boardHref(patch: Partial<Filters>): string {
-  const qs = filtersToParams({ ...EMPTY_FILTERS, status: [STATUS_OWNED], ...patch }).toString();
+function boardHrefFor(patch: Partial<Filters>, includeWanted: boolean): string {
+  const status = includeWanted ? [] : [STATUS_OWNED];
+  const qs = filtersToParams({ ...EMPTY_FILTERS, status, ...patch }).toString();
   return qs ? `/?${qs}` : "/";
+}
+
+function ScopeToggle({
+  includeWanted,
+  onChange,
+}: {
+  includeWanted: boolean;
+  onChange: (includeWanted: boolean) => void;
+}) {
+  return (
+    <div
+      role="group"
+      aria-label="Which comics the stats count"
+      className="flex items-center gap-0.5 rounded-full border border-border bg-surface p-0.5 text-sm"
+    >
+      {(
+        [
+          { v: false, label: "Owned" },
+          { v: true, label: "Owned + wanted" },
+        ] as const
+      ).map(({ v, label }) => (
+        <button
+          key={label}
+          onClick={() => onChange(v)}
+          aria-pressed={includeWanted === v}
+          className={`h-7 rounded-full px-3 transition ${
+            includeWanted === v ? "bg-accent text-accent-fg" : "text-muted hover:text-fg"
+          }`}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function Leaderboard({
   title,
   rows,
   filter,
+  href,
 }: {
   title: string;
   rows: CountBucket[];
   filter: "series" | "artists" | "authors" | "characters";
+  href: (patch: Partial<Filters>) => string;
 }) {
   const bars: BarRow[] = rows.map((r) => ({
     key: r.label,
     label: r.label,
     count: r.count,
-    href: r.value ? boardHref({ [filter]: [r.value] }) : undefined,
+    href: r.value ? href({ [filter]: [r.value] }) : undefined,
   }));
   return (
     <Panel title={title}>
@@ -212,7 +295,7 @@ function EmptyStats({ wanted }: { wanted: number }) {
         <p className="text-lg font-semibold">No stats yet</p>
         <p className="mt-1 text-sm text-muted">
           {wanted > 0
-            ? `Stats cover the comics you own — ${wanted === 1 ? "your only one is" : `all ${wanted} of yours are`} on your wanted list.`
+            ? `You don't own any yet — ${wanted === 1 ? "your only one is" : `all ${wanted} of yours are`} on your wanted list. Switch to Owned + wanted to see them.`
             : "Add a few covers and this page will fill in."}
         </p>
       </div>
