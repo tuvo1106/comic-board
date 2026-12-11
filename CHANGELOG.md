@@ -4,6 +4,16 @@ Notable work, newest first, grouped by theme rather than one line per commit —
 `git log` has the full detail. This is the record of **what shipped**; see
 [`ROADMAP.md`](./ROADMAP.md) for what's planned next.
 
+## 2026-12-11 — Stats can include the wanted list
+
+- **An Owned / Owned + wanted toggle on the Stats page.** Owned stays the
+  default, as before. The choice lives in the URL (`?wanted=1`), so it
+  survives a reload and travels with a copied link. The toggle only appears
+  when there's at least one wanted comic.
+- **Drill-through follows the scope.** Under Owned, bars link to the board with
+  `status=owned`; under Owned + wanted they link with no status filter, so a
+  bar's count still matches the board it opens.
+
 ## 2026-12-07 — Each board remembers its sort
 
 - **A sort you pick sticks to that board across visits.** It's remembered per
