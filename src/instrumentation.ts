@@ -11,8 +11,6 @@ export async function register() {
     const { storedPalette } = await import("@/lib/images");
     const { logger } = await import("@/lib/logger");
     const swept = await sweepDeletedComics();
-    // Order matters: hard-deleting first frees those comics' folders, so this
-    // pass collects them in the same run rather than a restart later.
     const orphans = await sweepOrphanedCovers();
     if (swept > 0 || orphans > 0) {
       logger.info("startup sweep", { tag: "startup", sweptComics: swept, orphanedCovers: orphans });

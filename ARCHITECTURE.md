@@ -150,9 +150,9 @@ single file won't reveal them.
   everything else is logged server-side and reduced to a bare 500. No stack
   hint, binary path, or API key reaches a client.
 - **Maintenance runs at startup, not on a request path.** `instrumentation.ts`
-  sweeps deleted comics, then orphaned covers — in that order, so the hard
-  delete frees folders the orphan pass collects in the same run. It's guarded
-  to the Node runtime because the edge bundle evaluates the same file.
+  sweeps deleted comics (row and cover folders together), then orphaned
+  covers. It's guarded to the Node runtime because the edge bundle evaluates
+  the same file.
 - **A card and its detail view share one `layoutId`.** `ComicCard` and
   `ComicDetail` each build `cover-${id}` independently; Motion's card-to-modal
   fly-in depends on the two strings matching. Rename one and the animation
